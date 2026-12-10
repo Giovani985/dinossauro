@@ -1,1 +1,2479 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DinoPou - Meu Pet Dinossauro</title>
+    <!-- Tailwind CSS para layout responsivo e utilitários rápidos -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonte divertida estilo jogo casual -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Fredoka', sans-serif;
+        }
 
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #1e293b;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* Container principal estilo dispositivo/tela cheia responsiva */
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            height: 100vh;
+            max-height: 750px;
+            background: #fef3c7;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+        }
+
+        @media (min-width: 768px) {
+            #game-wrapper {
+                height: 92vh;
+                border-radius: 28px;
+                border: 6px solid #334155;
+            }
+        }
+
+        /* Animações dos Dinossauros */
+        @keyframes breathe {
+            0%, 100% { transform: scale(1) translateY(0); }
+            50% { transform: scale(1.03, 0.97) translateY(4px); }
+        }
+
+        @keyframes swim {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(15px, -10px) rotate(-3deg); }
+            50% { transform: translate(0px, -18px) rotate(0deg); }
+            75% { transform: translate(-15px, -8px) rotate(3deg); }
+        }
+
+        @keyframes bellyPlay {
+            0%, 100% { transform: rotate(175deg) translateY(-10px) scale(1); }
+            25% { transform: rotate(188deg) translateY(-22px) scale(1.05); }
+            50% { transform: rotate(172deg) translateY(-12px) scale(0.98); }
+            75% { transform: rotate(185deg) translateY(-25px) scale(1.05); }
+        }
+
+        @keyframes happyJump {
+            0%, 100% { transform: translateY(0) scale(1); }
+            30% { transform: translateY(-35px) scale(1.06, 0.94); }
+            60% { transform: translateY(0) scale(0.95, 1.05); }
+        }
+
+        @keyframes sharkFlip {
+            0% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(180deg) scale(1.15); }
+            100% { transform: rotate(360deg) scale(1); }
+        }
+
+        @keyframes bandDance {
+            0%, 100% { transform: translateY(0) rotate(-4deg) scale(1); }
+            50% { transform: translateY(-18px) rotate(4deg) scale(1.08); }
+        }
+
+        @keyframes floatZzz {
+            0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+            50% { opacity: 1; }
+            100% { opacity: 0; transform: translate(25px, -60px) scale(1.3); }
+        }
+
+        @keyframes popBubble {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.08); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes chew {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(0.85); }
+        }
+
+        .anim-idle { animation: breathe 3s ease-in-out infinite; transform-origin: bottom center; }
+        .anim-swim { animation: swim 4.5s ease-in-out infinite; transform-origin: center center; }
+        .anim-belly { animation: bellyPlay 0.8s ease-in-out infinite; transform-origin: center center; }
+        .anim-jump { animation: happyJump 0.7s ease-in-out infinite; transform-origin: bottom center; }
+        .anim-flip { animation: sharkFlip 1s ease-in-out infinite; transform-origin: center center; }
+        .anim-dance { animation: bandDance 0.38s ease-in-out infinite; transform-origin: bottom center; }
+        .anim-chew { animation: chew 0.3s ease-in-out infinite; }
+
+        /* Bolhas do aquário */
+        .aquarium-bubble {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            animation: riseBubble 4s infinite ease-in;
+        }
+
+        @keyframes riseBubble {
+            0% { bottom: 10px; opacity: 0; transform: translateX(0); }
+            30% { opacity: 0.8; }
+            100% { bottom: 90%; opacity: 0; transform: translateX(12px); }
+        }
+
+        /* Escuro da noite / modo dormir */
+        #night-overlay {
+            background: radial-gradient(circle at 50% 45%, rgba(15, 23, 42, 0.65) 0%, rgba(2, 6, 23, 0.92) 100%);
+            transition: opacity 0.8s ease;
+        }
+
+        /* Balão de fala */
+        .speech-bubble {
+            animation: popBubble 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 12px 12px 0;
+            border-style: solid;
+            border-color: #ffffff transparent transparent transparent;
+        }
+
+        /* Botões estilo arcade/casual */
+        .btn-pou {
+            transition: transform 0.1s, box-shadow 0.1s;
+            box-shadow: 0 5px 0 rgba(0,0,0,0.25);
+        }
+        .btn-pou:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0,0,0,0.25);
+        }
+
+        /* Barra de status */
+        .stat-bar-fill {
+            transition: width 0.4s ease, background-color 0.4s ease;
+        }
+
+        /* Nota musical flutuante */
+        @keyframes noteFloat {
+            0% { opacity: 1; transform: translateY(0) scale(0.8) rotate(-10deg); }
+            100% { opacity: 0; transform: translateY(-80px) scale(1.4) rotate(15deg); }
+        }
+        .music-note {
+            position: absolute;
+            pointer-events: none;
+            animation: noteFloat 1s ease-out forwards;
+            font-size: 2rem;
+            z-index: 40;
+        }
+
+        /* Animação de chute/quique da bola de futebol */
+        @keyframes soccerBounce {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(65px, -85px) rotate(180deg); }
+            50% { transform: translate(0, -110px) rotate(360deg); }
+            75% { transform: translate(-65px, -75px) rotate(540deg); }
+        }
+        .anim-soccer {
+            animation: soccerBounce 1.1s ease-in-out infinite;
+        }
+
+        /* Animação do marcador da barra de força do basquete */
+        @keyframes powerSlide {
+            0% { left: 2%; }
+            50% { left: 92%; }
+            100% { left: 2%; }
+        }
+        .power-cursor-moving {
+            animation: powerSlide 1.35s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <!-- ==================== BARRA SUPERIOR (STATUS, MOEDAS E TROCA DE DINO) ==================== -->
+    <header class="relative z-30 bg-slate-800/95 text-white px-2.5 py-2 flex flex-wrap items-center justify-between gap-1.5 border-b-4 border-slate-700 shadow-md">
+        <!-- Seletor dos 3 Dinossauros -->
+        <div class="flex items-center gap-1">
+            <button onclick="selectDino('trex')" id="btn-select-trex" class="btn-pou px-2 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-emerald-500 text-white ring-2 ring-white">
+                <span>🦖</span> <span class="hidden md:inline">T-Rex</span>
+            </button>
+            <button onclick="selectDino('triceratops')" id="btn-select-triceratops" class="btn-pou px-2 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-slate-600 text-slate-200 hover:bg-slate-500">
+                <span>🦕</span> <span class="hidden md:inline">Triceratops</span>
+            </button>
+            <button onclick="selectDino('megalodon')" id="btn-select-megalodon" class="btn-pou px-2 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-slate-600 text-slate-200 hover:bg-slate-500">
+                <span>🦈</span> <span class="hidden md:inline">Megalodon</span>
+            </button>
+
+            <!-- Contador de Moedas (Ganhas no Jogo de Plataformas) -->
+            <div class="ml-1 bg-amber-500/20 border-2 border-amber-400 px-2 py-1 rounded-xl flex items-center gap-1 text-amber-300 font-bold text-xs sm:text-sm" title="Moedas ganhas nas plataformas">
+                <span>🪙</span>
+                <span id="coin-count">0</span>
+            </div>
+        </div>
+
+        <!-- Barras de Necessidades (Fome, Diversão, Higiene, Energia) -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5 flex-1 justify-end max-w-md">
+            <!-- Fome -->
+            <div class="flex flex-col items-center w-12 sm:w-16" title="Fome">
+                <span class="text-[11px] font-bold flex items-center gap-0.5">🍖<span id="val-hunger">80</span>%</span>
+                <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden border border-slate-600">
+                    <div id="bar-hunger" class="stat-bar-fill h-full bg-green-400" style="width: 80%"></div>
+                </div>
+            </div>
+            <!-- Diversão -->
+            <div class="flex flex-col items-center w-12 sm:w-16" title="Diversão">
+                <span class="text-[11px] font-bold flex items-center gap-0.5">🎾<span id="val-fun">75</span>%</span>
+                <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden border border-slate-600">
+                    <div id="bar-fun" class="stat-bar-fill h-full bg-yellow-400" style="width: 75%"></div>
+                </div>
+            </div>
+            <!-- Higiene (Dentes) -->
+            <div class="flex flex-col items-center w-12 sm:w-16" title="Dentes Limpos">
+                <span class="text-[11px] font-bold flex items-center gap-0.5">🪥<span id="val-hygiene">70</span>%</span>
+                <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden border border-slate-600">
+                    <div id="bar-hygiene" class="stat-bar-fill h-full bg-cyan-400" style="width: 70%"></div>
+                </div>
+            </div>
+            <!-- Energia -->
+            <div class="flex flex-col items-center w-12 sm:w-16" title="Energia">
+                <span class="text-[11px] font-bold flex items-center gap-0.5">⚡<span id="val-energy">85</span>%</span>
+                <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden border border-slate-600">
+                    <div id="bar-energy" class="stat-bar-fill h-full bg-purple-400" style="width: 85%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== ÁREA PRINCIPAL DO JOGO (SALA DE ESTAR / PALCO) ==================== -->
+    <main id="scene-container" class="relative flex-1 w-full overflow-hidden select-none">
+        
+        <!-- MODO 1: SALA DE ESTAR -->
+        <div id="living-room" class="absolute inset-0 w-full h-full">
+            <!-- Parede da Sala -->
+            <div class="absolute inset-0 bg-gradient-to-b from-amber-100 via-orange-100 to-amber-200"></div>
+            <!-- Rodapé e Chão de Madeira -->
+            <div class="absolute bottom-0 w-full h-[32%] bg-gradient-to-b from-amber-700 to-amber-900 border-t-8 border-amber-950">
+                <!-- Tábuas do piso -->
+                <div class="w-full h-full opacity-20" style="background-image: repeating-linear-gradient(90deg, transparent, transparent 80px, #000 80px, #000 83px);"></div>
+            </div>
+
+            <!-- ÍCONE DE QUEBRA-CABEÇA NO CANTO SUPERIOR ESQUERDO -->
+            <button onclick="openPuzzleModal()" id="btn-puzzle-corner" class="btn-pou absolute top-3 left-3 z-30 bg-amber-400 hover:bg-amber-300 text-slate-900 border-4 border-slate-800 rounded-2xl p-2 sm:px-3 sm:py-2 flex items-center gap-1.5 shadow-lg" title="Quebra-Cabeça dos Dinossauros">
+                <span class="text-xl sm:text-2xl">🧩</span>
+                <span class="text-xs font-bold hidden sm:inline">Quebra-Cabeça</span>
+            </button>
+
+            <!-- Tapete Felpudo no Centro -->
+            <div class="absolute bottom-[6%] left-1/2 -translate-x-1/2 w-[78%] max-w-[560px] h-[18%] bg-rose-400 rounded-[100%] border-4 border-rose-500 shadow-inner flex items-center justify-center">
+                <div class="w-[88%] h-[78%] border-2 border-dashed border-rose-200 rounded-[100%]"></div>
+            </div>
+
+            <!-- JANELA GRANDE NA PAREDE (Mostra Dia e Noite) -->
+            <div id="room-window" class="absolute top-[14%] sm:top-[12%] left-[5%] sm:left-[9%] w-32 sm:w-44 h-32 sm:h-40 rounded-2xl border-8 border-amber-800 shadow-lg overflow-hidden bg-sky-400 transition-colors duration-1000">
+                <!-- Céu dentro da janela -->
+                <div id="window-sky" class="w-full h-full relative transition-colors duration-1000 bg-sky-400">
+                    <!-- Sol -->
+                    <div id="window-sun" class="absolute top-3 right-4 w-9 h-9 bg-yellow-300 rounded-full shadow-[0_0_20px_#fde047] transition-all duration-1000"></div>
+                    <!-- Nuvens -->
+                    <div id="window-clouds" class="transition-opacity duration-1000">
+                        <div class="absolute top-5 left-3 w-11 h-3.5 bg-white/90 rounded-full"></div>
+                        <div class="absolute top-3.5 left-5 w-5 h-5 bg-white/90 rounded-full"></div>
+                    </div>
+                    <!-- Lua e Estrelas (Aparecem à noite) -->
+                    <div id="window-moon" class="absolute top-3 left-4 w-8 h-8 bg-slate-100 rounded-full shadow-[0_0_15px_#fff] opacity-0 transition-all duration-1000">
+                        <div class="absolute top-1 right-1 w-6 h-6 bg-indigo-950 rounded-full"></div>
+                    </div>
+                    <div id="window-stars" class="opacity-0 transition-opacity duration-1000 text-white text-xs">
+                        <span class="absolute top-3 right-4">✦</span>
+                        <span class="absolute top-11 right-7">★</span>
+                        <span class="absolute top-12 left-11">✦</span>
+                        <span class="absolute top-4 left-14">·</span>
+                    </div>
+                    <!-- Montanhas e Grama ao fundo -->
+                    <div class="absolute bottom-0 w-full h-9 bg-emerald-500 rounded-t-lg"></div>
+                </div>
+                <!-- Moldura Cruzada da Janela -->
+                <div class="absolute inset-0 pointer-events-none">
+                    <div class="w-full h-2 bg-amber-800 absolute top-1/2 -translate-y-1/2"></div>
+                    <div class="h-full w-2 bg-amber-800 absolute left-1/2 -translate-x-1/2"></div>
+                </div>
+            </div>
+
+            <!-- RELÓGIO AO LADO DA JANELA (Mostra as horas o tempo todo) -->
+            <div class="absolute top-[14%] sm:top-[12%] left-[42%] sm:left-[34%] flex flex-col items-center bg-white border-4 border-slate-700 rounded-2xl px-2.5 py-1 shadow-md z-10">
+                <div class="flex items-center gap-1">
+                    <span id="clock-icon" class="text-sm sm:text-base">☀️</span>
+                    <span id="game-clock" class="text-base sm:text-xl font-bold text-slate-800 tracking-wider">12:00</span>
+                </div>
+                <span id="clock-period" class="text-[10px] font-bold uppercase tracking-widest text-amber-600">Dia</span>
+            </div>
+
+            <!-- VASO COM PLANTA GRANDE (Canto Esquerdo - Serve também de esconderijo) -->
+            <div id="hide-spot-plant" onclick="checkHideSpot('plant')" class="absolute bottom-[23%] left-[3%] sm:left-[6%] w-20 sm:w-24 h-36 z-10 flex flex-col items-center justify-end cursor-pointer transition-transform hover:scale-105">
+                <!-- Pista do dino escondido atrás da planta -->
+                <div id="clue-plant" class="hidden absolute -right-4 bottom-10 text-4xl animate-bounce z-0">🦖</div>
+                <!-- Folhas da planta -->
+                <div class="relative z-10 flex items-end justify-center -mb-2">
+                    <div class="w-6 h-16 bg-emerald-600 rounded-full -rotate-25 border-2 border-emerald-900"></div>
+                    <div class="w-7 h-20 bg-emerald-500 rounded-full -mx-2 border-2 border-emerald-900"></div>
+                    <div class="w-6 h-16 bg-emerald-600 rounded-full rotate-25 border-2 border-emerald-900"></div>
+                </div>
+                <!-- Vaso -->
+                <div class="relative z-10 w-14 sm:w-16 h-14 bg-orange-600 rounded-b-xl border-4 border-orange-900">
+                    <div class="w-16 sm:w-18 h-3 bg-orange-500 -ml-1.5 -mt-1 rounded border-2 border-orange-900"></div>
+                </div>
+            </div>
+
+            <!-- ESTANTE DE LIVROS (Fundo Direito - Serve também de esconderijo) -->
+            <div id="hide-spot-bookshelf" onclick="checkHideSpot('bookshelf')" class="hidden sm:flex absolute top-[12%] right-[5%] w-28 h-40 bg-amber-800 border-4 border-amber-950 rounded-t-xl z-10 flex-col justify-between p-1.5 cursor-pointer transition-transform hover:scale-105">
+                <!-- Pista do dino escondido atrás da estante -->
+                <div id="clue-bookshelf" class="hidden absolute -left-6 top-12 text-4xl animate-pulse z-0">👀</div>
+                <div class="w-full h-1/3 bg-amber-900/60 rounded flex items-end gap-1 px-1 pb-0.5">
+                    <div class="w-3 h-8 bg-rose-500 rounded-t"></div>
+                    <div class="w-3 h-9 bg-sky-500 rounded-t"></div>
+                    <div class="w-3 h-7 bg-yellow-400 rounded-t"></div>
+                </div>
+                <div class="w-full h-1/3 bg-amber-900/60 rounded flex items-end justify-end gap-1 px-1 pb-0.5">
+                    <div class="w-4 h-8 bg-emerald-500 rounded-t"></div>
+                    <div class="w-3 h-9 bg-purple-500 rounded-t"></div>
+                </div>
+                <div class="w-full h-1/4 bg-amber-900/60 rounded"></div>
+            </div>
+
+            <!-- SOFÁ ACONCHEGANTE (Canto Direito / Fundo - Serve também de esconderijo) -->
+            <div id="hide-spot-sofa" onclick="checkHideSpot('sofa')" class="absolute bottom-[23%] right-[4%] sm:right-[7%] w-36 sm:w-48 h-24 sm:h-28 z-10 cursor-pointer transition-transform hover:scale-105">
+                <!-- Pista do dino escondido atrás do sofá -->
+                <div id="clue-sofa" class="hidden absolute -top-6 left-1/2 -translate-x-1/2 text-4xl animate-bounce z-0">🦕</div>
+                <!-- Encosto -->
+                <div class="relative z-10 w-32 sm:w-44 h-14 sm:h-16 bg-teal-600 rounded-t-2xl mx-auto border-4 border-teal-800"></div>
+                <!-- Assento -->
+                <div class="relative z-10 w-36 sm:w-48 h-9 sm:h-10 bg-teal-500 rounded-xl mx-auto -mt-2 border-4 border-teal-800"></div>
+                <!-- Braços do sofá -->
+                <div class="relative z-10 w-6 sm:w-7 h-14 sm:h-16 bg-teal-700 rounded-xl absolute bottom-1 left-0 border-4 border-teal-900"></div>
+                <div class="relative z-10 w-6 sm:w-7 h-14 sm:h-16 bg-teal-700 rounded-xl absolute bottom-1 right-0 border-4 border-teal-900"></div>
+            </div>
+
+            <!-- BOLA DE BASQUETE NO CANTO INFERIOR DIREITO (Abre o mini-jogo da cesta com barra de força) -->
+            <button onclick="openBasketballModal()" id="btn-basketball-corner" class="btn-pou absolute bottom-3 right-3 z-30 bg-orange-500 hover:bg-orange-400 text-white border-4 border-slate-900 rounded-full w-14 h-14 sm:w-16 sm:h-16 flex flex-col items-center justify-center shadow-xl" title="Arremesso de Basquete">
+                <span class="text-2xl sm:text-3xl leading-none">🏀</span>
+                <span class="text-[9px] font-bold uppercase tracking-tighter">Cesta</span>
+            </button>
+
+            <!-- OVO PINTADO EM EXIBIÇÃO NA SALA (Se o jogador tiver pintado um ovo) -->
+            <div id="displayed-egg-corner" onclick="openEggPaintModal()" class="hidden cursor-pointer absolute bottom-[27%] left-[23%] sm:left-[24%] z-15 w-12 h-14 drop-shadow-md hover:scale-110 transition-transform" title="Seu Ovo Pintado (Clique para pintar mais)"></div>
+
+            <!-- ==================== PALCO DO PERSONAGEM ATIVO ==================== -->
+            <div id="pet-stage" class="relative w-full h-full flex items-center justify-center pt-16">
+                
+                <!-- BANNER DE INSTRUÇÃO DO ESCONDE-ESCONDE -->
+                <div id="hideseek-banner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-30 bg-indigo-600 text-white border-4 border-white px-4 py-1.5 rounded-full font-bold text-xs sm:text-sm shadow-xl animate-bounce whitespace-nowrap">
+                    🔍 Onde o dinossauro se escondeu? Clique nele!
+                </div>
+
+                <!-- BALÃO DE FALA (Aparece à noite ou em interações) -->
+                <div id="speech-bubble" class="hidden speech-bubble absolute top-[21%] sm:top-[20%] z-30 bg-white border-4 border-slate-800 rounded-2xl px-4 py-2.5 shadow-xl max-w-[290px] sm:max-w-sm text-center">
+                    <p id="speech-text" class="text-slate-800 font-bold text-sm sm:text-base leading-snug">
+                        ai ai, como estou com sono, vamos dormir ? 
+                    </p>
+                </div>
+
+                <!-- Efeito Zzz quando está dormindo -->
+                <div id="sleep-zzz" class="hidden absolute top-[24%] right-[32%] z-30 pointer-events-none font-bold text-indigo-200 text-3xl">
+                    <span class="inline-block" style="animation: floatZzz 2s infinite;">Z</span>
+                    <span class="inline-block" style="animation: floatZzz 2s infinite 0.6s;">z</span>
+                    <span class="inline-block" style="animation: floatZzz 2s infinite 1.2s;">z</span>
+                </div>
+
+                <!-- CONTAINER DO T-REX OU TRICERATOPS (Na sala) -->
+                <div id="land-pet-container" class="relative z-20 flex flex-col items-center justify-center cursor-pointer transition-transform" onclick="petClicked()">
+                    <!-- SVG Dinossauro Terrestre (Renderizado dinamicamente via JS) -->
+                    <div id="land-dino-svg" class="w-60 h-60 sm:w-72 sm:h-72 anim-idle"></div>
+                    
+                    <!-- Brinquedo ativo ou Bola de Futebol na frente/barriga do Dino -->
+                    <div id="active-toy-overlay" class="hidden absolute -bottom-2 z-30 pointer-events-none"></div>
+                </div>
+
+                <!-- CONTAINER DO AQUÁRIO DO MEGALODON (Na sala de estar) -->
+                <div id="aquarium-container" class="hidden relative z-20 w-[84%] max-w-[430px] h-[255px] sm:h-[295px] mt-10 rounded-3xl border-8 border-slate-700 bg-gradient-to-b from-cyan-300/80 via-sky-500/85 to-blue-800/90 shadow-2xl overflow-hidden cursor-pointer" onclick="petClicked()">
+                    <!-- Reflexo do vidro -->
+                    <div class="absolute top-2 left-4 w-24 h-4 bg-white/30 rounded-full -rotate-12 pointer-events-none"></div>
+                    <!-- Bolhas de ar -->
+                    <div class="aquarium-bubble w-3 h-3 left-[15%]" style="animation-delay: 0s;"></div>
+                    <div class="aquarium-bubble w-4 h-4 left-[45%]" style="animation-delay: 1.5s;"></div>
+                    <div class="aquarium-bubble w-2.5 h-2.5 left-[78%]" style="animation-delay: 2.7s;"></div>
+                    
+                    <!-- Castelo Submerso (Esconderijo do Megalodon no Esconde-Esconde) -->
+                    <div id="hide-spot-castle" onclick="event.stopPropagation(); checkHideSpot('castle')" class="absolute bottom-8 left-4 z-20 w-16 h-20 bg-stone-500 border-2 border-stone-800 rounded-t-lg flex flex-col items-center justify-end cursor-pointer hover:scale-105 transition-transform">
+                        <div id="clue-castle" class="hidden absolute -right-4 top-2 text-3xl animate-bounce">🦈</div>
+                        <div class="w-6 h-8 bg-stone-900 rounded-t-full"></div>
+                    </div>
+
+                    <!-- Areia e algas no fundo do aquário -->
+                    <div class="absolute bottom-0 w-full h-10 bg-amber-200 border-t-4 border-amber-300"></div>
+                    <svg class="absolute bottom-8 left-24 w-12 h-20 text-emerald-600 pointer-events-none" viewBox="0 0 40 80">
+                        <path d="M20 80 Q10 60 20 40 Q30 20 15 0" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round"/>
+                    </svg>
+                    <svg id="hide-spot-seaweed" onclick="event.stopPropagation(); checkHideSpot('seaweed')" class="absolute bottom-8 right-6 z-20 w-14 h-20 text-emerald-700 cursor-pointer hover:scale-105 transition-transform" viewBox="0 0 40 80">
+                        <path d="M20 80 Q30 55 18 35 Q10 15 24 5" stroke="currentColor" stroke-width="7" fill="none" stroke-linecap="round"/>
+                        <path d="M10 80 Q0 60 12 40 Q20 20 8 10" stroke="#10b981" stroke-width="6" fill="none" stroke-linecap="round"/>
+                    </svg>
+                    <div id="clue-seaweed" class="hidden absolute bottom-14 right-12 z-10 text-3xl animate-pulse pointer-events-none">🦈</div>
+
+                    <!-- SVG do Megalodon nadando -->
+                    <div id="megalodon-svg" class="relative z-10 w-full h-full flex items-center justify-center anim-swim"></div>
+
+                    <!-- Peixes de Brinquedo ou Bola de Futebol no Aquário -->
+                    <div id="aquarium-toys" class="hidden absolute inset-0 pointer-events-none z-20">
+                        <span class="absolute top-8 left-8 text-3xl animate-bounce">🐠</span>
+                        <span class="absolute bottom-14 right-10 text-3xl animate-pulse">🐡</span>
+                        <span class="absolute top-12 right-14 text-2xl animate-bounce" style="animation-delay: 0.3s;">🐟</span>
+                    </div>
+                </div>
+
+                <!-- Ferramenta Interativa Flutuante (Escova com pasta verde ou Comida voando) -->
+                <div id="floating-action-item" class="hidden absolute z-40 pointer-events-none text-6xl drop-shadow-lg transition-all duration-300"></div>
+            </div>
+
+            <!-- Overlay de Escuridão ao Dormir -->
+            <div id="night-overlay" class="pointer-events-none opacity-0 absolute inset-0 z-25"></div>
+
+            <!-- TELA TOTALMENTE PRETA PARA O ESCONDE-ESCONDE -->
+            <div id="hideseek-blackout" class="hidden absolute inset-0 bg-black z-50 flex flex-col items-center justify-center text-white p-6 text-center">
+                <span class="text-6xl mb-4 animate-bounce">🙈</span>
+                <h2 class="text-2xl sm:text-3xl font-bold text-amber-400 mb-2">Não olhe!</h2>
+                <p class="text-base sm:text-lg text-slate-300">O dinossauro está escolhendo um lugar para se esconder na sala...</p>
+                <div class="mt-4 flex gap-2">
+                    <span class="w-3 h-3 bg-amber-400 rounded-full animate-ping"></span>
+                    <span class="w-3 h-3 bg-amber-400 rounded-full animate-ping" style="animation-delay: 0.2s"></span>
+                    <span class="w-3 h-3 bg-amber-400 rounded-full animate-ping" style="animation-delay: 0.4s"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODO 2: SHOW MUSICAL EM TRIO (BANDA DOS DINOSSAUROS) -->
+        <div id="band-stage" class="hidden absolute inset-0 w-full h-full bg-gradient-to-b from-purple-950 via-indigo-900 to-slate-900 flex flex-col items-center justify-between p-4 z-20">
+            <!-- Luzes de Palco -->
+            <div class="absolute top-0 left-1/4 w-32 h-64 bg-pink-500/20 blur-2xl -rotate-12 pointer-events-none"></div>
+            <div class="absolute top-0 right-1/4 w-32 h-64 bg-cyan-400/20 blur-2xl rotate-12 pointer-events-none"></div>
+
+            <!-- Título do Show -->
+            <div class="relative z-10 text-center mt-1">
+                <span class="bg-amber-400 text-slate-900 font-bold px-4 py-1 rounded-full text-xs sm:text-sm uppercase tracking-wider shadow-lg">
+                    🎸 Show em Trio! Clique nos dinossauros para tocar e cantar! 🎤
+                </span>
+            </div>
+
+        <!-- ==================== MODAL 1: PINTAR OVOS DE DINOSSAURO ==================== -->
+        <div id="modal-egg-paint" class="hidden absolute inset-0 z-50 bg-slate-900/95 flex flex-col items-center justify-between p-3 sm:p-5 text-white">
+            <div class="w-full flex items-center justify-between max-w-2xl">
+                <h2 class="text-lg sm:text-2xl font-bold text-amber-300 flex items-center gap-2">🥚 Pintar Ovo de Dinossauro</h2>
+                <button onclick="closeEggPaintModal()" class="btn-pou bg-rose-500 hover:bg-rose-400 px-3 py-1 rounded-xl font-bold text-sm">Fechar ✖</button>
+            </div>
+
+            <!-- Área Central com o Ovo Interativo -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-8 flex-1 w-full max-w-2xl">
+                <!-- Canvas/SVG do Ovo Pintável -->
+                <div class="relative flex flex-col items-center">
+                    <canvas id="egg-canvas" width="220" height="270" class="rounded-3xl bg-slate-800/80 border-4 border-slate-600 shadow-2xl cursor-crosshair touch-none"></canvas>
+                    <span class="text-xs text-slate-300 mt-1.5">Toque ou arraste no ovo para pintar livremente!</span>
+                </div>
+
+                <!-- Controles de Cores e Formas -->
+                <div class="flex flex-col gap-3 bg-slate-800 p-3.5 rounded-2xl border-2 border-slate-700 w-full sm:w-64">
+                    <div>
+                        <span class="text-xs font-bold uppercase text-slate-400">1. Escolha a Cor:</span>
+                        <div id="egg-color-palette" class="grid grid-cols-6 gap-1.5 mt-1.5">
+                            <!-- Cores geradas via JS -->
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="text-xs font-bold uppercase text-slate-400">2. Carimbar Formas no Ovo:</span>
+                        <div class="grid grid-cols-3 gap-1.5 mt-1.5">
+                            <button onclick="stampEggPattern('spots')" class="btn-pou bg-slate-700 hover:bg-slate-600 py-1.5 rounded-xl text-xs font-bold">🔵 Bolinhas</button>
+                            <button onclick="stampEggPattern('stripes')" class="btn-pou bg-slate-700 hover:bg-slate-600 py-1.5 rounded-xl text-xs font-bold">〰️ Listras</button>
+                            <button onclick="stampEggPattern('zigzag')" class="btn-pou bg-slate-700 hover:bg-slate-600 py-1.5 rounded-xl text-xs font-bold">⚡ Zigue-Zague</button>
+                            <button onclick="stampEggPattern('stars')" class="btn-pou bg-slate-700 hover:bg-slate-600 py-1.5 rounded-xl text-xs font-bold">⭐ Estrelas</button>
+                            <button onclick="stampEggPattern('hearts')" class="btn-pou bg-slate-700 hover:bg-slate-600 py-1.5 rounded-xl text-xs font-bold">❤️ Corações</button>
+                            <button onclick="stampEggPattern('fill')" class="btn-pou bg-slate-700 hover:bg-slate-600 py-1.5 rounded-xl text-xs font-bold">🪣 Fundo</button>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2 mt-1">
+                        <button onclick="resetEggCanvas()" class="btn-pou flex-1 bg-slate-600 hover:bg-slate-500 py-2 rounded-xl text-xs font-bold">Limpar</button>
+                        <button onclick="savePaintedEgg()" class="btn-pou flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-900 py-2 rounded-xl text-xs font-bold">Exibir na Sala ✨</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 2: MINIJOGO DE PULAR PLATAFORMAS (GANHAR MOEDAS) ==================== -->
+        <div id="modal-platformer" class="hidden absolute inset-0 z-50 bg-sky-950 flex flex-col items-center justify-between p-3 text-white">
+            <div class="w-full flex items-center justify-between max-w-3xl">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl font-bold text-amber-300">🏃 Pular Plataformas</span>
+                    <span class="bg-amber-500/20 border border-amber-400 text-amber-300 px-2.5 py-0.5 rounded-full text-xs font-bold">
+                        🪙 Moedas: <span id="plat-coin-display">0</span>
+                    </span>
+                </div>
+                <button onclick="closePlatformerModal()" class="btn-pou bg-rose-500 hover:bg-rose-400 px-3 py-1 rounded-xl font-bold text-sm">Voltar ✖</button>
+            </div>
+
+            <p class="text-xs sm:text-sm text-sky-200 text-center">
+                Chegue até a bandeira dourada 🏆 no final do percurso para ganhar <b>+1 Moeda</b>! (Com 5 moedas compre uma bola de futebol!)
+            </p>
+
+            <!-- Canvas do Jogo de Plataformas -->
+            <div class="relative w-full max-w-3xl flex-1 my-2 rounded-2xl overflow-hidden border-4 border-sky-400 bg-gradient-to-b from-sky-400 to-sky-200">
+                <canvas id="platformer-canvas" class="w-full h-full block"></canvas>
+            </div>
+
+            <!-- Controles Touch/Mobile e Teclado -->
+            <div class="w-full max-w-3xl flex items-center justify-between gap-4 pb-1">
+                <div class="flex gap-3">
+                    <button onpointerdown="platKeys.left = true" onpointerup="platKeys.left = false" onpointerleave="platKeys.left = false" class="btn-pou bg-slate-700 active:bg-slate-600 w-16 h-12 rounded-2xl text-2xl font-bold flex items-center justify-center">⬅️</button>
+                    <button onpointerdown="platKeys.right = true" onpointerup="platKeys.right = false" onpointerleave="platKeys.right = false" class="btn-pou bg-slate-700 active:bg-slate-600 w-16 h-12 rounded-2xl text-2xl font-bold flex items-center justify-center">➡️</button>
+                </div>
+                <button onpointerdown="triggerPlatJump()" class="btn-pou bg-emerald-500 active:bg-emerald-400 text-slate-900 px-8 h-12 rounded-2xl text-base font-bold">PULAR ⬆️</button>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 3: BASQUETE COM LIMITADOR DE FORÇA (CANTO INFERIOR DIREITO) ==================== -->
+        <div id="modal-basketball" class="hidden absolute inset-0 z-50 bg-slate-900/90 flex flex-col items-center justify-center p-4 text-white">
+            <div class="bg-slate-800 border-4 border-orange-500 rounded-3xl p-5 w-full max-w-md flex flex-col items-center shadow-2xl relative">
+                <button onclick="closeBasketballModal()" class="btn-pou absolute top-3 right-3 bg-rose-500 px-2.5 py-1 rounded-xl text-xs font-bold">✖</button>
+                <h2 class="text-xl font-bold text-orange-400 mb-1">🏀 Arremesso Certeiro!</h2>
+                <p class="text-xs text-slate-300 text-center mb-3">Clique em <b>ARREMESSAR</b> quando o marcador estiver bem no <b>MEIO (zona verde)</b>!</p>
+
+                <!-- Cenário da Cesta e Bola -->
+                <div class="relative w-full h-48 bg-gradient-to-b from-sky-800 to-amber-900/60 rounded-2xl border-2 border-slate-600 overflow-hidden mb-4 flex items-center justify-center">
+                    <!-- Tabela e Aro de Basquete -->
+                    <div class="absolute top-5 right-8 flex flex-col items-center">
+                        <div class="w-20 h-14 bg-white border-4 border-red-600 rounded flex items-center justify-center">
+                            <div class="w-10 h-7 border-2 border-red-600"></div>
+                        </div>
+                        <!-- Aro Laranja -->
+                        <div class="w-14 h-2.5 bg-orange-500 rounded-full -ml-6 -mt-1 border border-orange-800 z-10"></div>
+                        <!-- Rede -->
+                        <div class="w-11 h-8 border-x-2 border-b-2 border-dashed border-white/80 -ml-6"></div>
+                    </div>
+
+                    <!-- Dinossauro Arremessador -->
+                    <div class="absolute bottom-2 left-6 text-5xl" id="bball-dino-icon">🦖</div>
+
+                    <!-- Bola de Basquete Animada -->
+                    <div id="bball-projectile" class="absolute bottom-8 left-16 text-4xl transition-all duration-700">🏀</div>
+
+                    <!-- Placar de cestas -->
+                    <div class="absolute top-2 left-3 bg-black/50 px-2.5 py-1 rounded-lg text-xs font-bold text-amber-300">
+                        Cestas: <span id="bball-score">0</span>
+                    </div>
+                </div>
+
+                <!-- LIMITADOR DE FORÇA COM ALVO VERDE BEM NO MEIO -->
+                <div class="w-full mb-4">
+                    <div class="flex justify-between text-[11px] font-bold text-slate-400 mb-1">
+                        <span>Fraco</span>
+                        <span class="text-emerald-400">🎯 MEIO (CESTA!)</span>
+                        <span>Forte</span>
+                    </div>
+                    <div class="relative w-full h-7 bg-slate-900 rounded-full border-2 border-slate-600 overflow-hidden">
+                        <!-- Zona Verde Exatamente no Meio (42% a 58%) -->
+                        <div class="absolute top-0 bottom-0 left-[42%] w-[16%] bg-emerald-500 border-x-2 border-white"></div>
+                        <!-- Marcador Deslizante -->
+                        <div id="bball-power-cursor" class="power-cursor-moving absolute top-0 bottom-0 w-3 bg-yellow-300 border-2 border-slate-950 rounded-full shadow"></div>
+                    </div>
+                </div>
+
+                <button onclick="shootBasketball()" id="btn-shoot-bball" class="btn-pou w-full bg-orange-500 hover:bg-orange-400 text-white py-3 rounded-2xl font-bold text-base">
+                    🏀 ARREMESSAR AGORA!
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL 4: QUEBRA-CABEÇA (CANTO SUPERIOR ESQUERDO) ==================== -->
+        <div id="modal-puzzle" class="hidden absolute inset-0 z-50 bg-slate-900/90 flex flex-col items-center justify-center p-4 text-white">
+            <div class="bg-slate-800 border-4 border-amber-400 rounded-3xl p-5 w-full max-w-sm flex flex-col items-center shadow-2xl relative">
+                <button onclick="closePuzzleModal()" class="btn-pou absolute top-3 right-3 bg-rose-500 px-2.5 py-1 rounded-xl text-xs font-bold">✖</button>
+                <h2 class="text-xl font-bold text-amber-300 mb-1">🧩 Quebra-Cabeça Dino</h2>
+                <p class="text-xs text-slate-300 text-center mb-3">Clique em duas peças para trocar de lugar e montar a imagem!</p>
+
+                <!-- Grade 3x3 do Quebra-Cabeça -->
+                <div id="puzzle-grid" class="grid grid-cols-3 gap-1.5 bg-slate-950 p-2 rounded-2xl border-2 border-slate-600 w-64 h-64 sm:w-72 sm:h-72 mb-4">
+                    <!-- Peças geradas via JS -->
+                </div>
+
+                <div class="flex gap-2 w-full">
+                    <button onclick="initPuzzle()" class="btn-pou flex-1 bg-amber-500 hover:bg-amber-400 text-slate-900 py-2 rounded-xl font-bold text-xs sm:text-sm">🔄 Embaralhar</button>
+                    <button onclick="closePuzzleModal()" class="btn-pou flex-1 bg-slate-600 hover:bg-slate-500 py-2 rounded-xl font-bold text-xs sm:text-sm">Concluir</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notificação Toast (Feedback rápido sem usar alert) -->
+        <div id="toast-msg" class="opacity-0 pointer-events-none transition-opacity duration-300 absolute bottom-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white px-4 py-2 rounded-full text-xs sm:text-sm font-bold shadow-lg border border-slate-500 text-center max-w-[92%]">
+            Mensagem aqui
+        </div>
+    </main>
+
+    <!-- ==================== PAINEL DE SUB-OPÇÕES (COMIDAS / ROUPAS / BRINQUEDOS E LOJA) ==================== -->
+    <div id="sub-menu" class="hidden relative z-30 bg-slate-700 px-2.5 py-2 flex flex-wrap items-center justify-center gap-1.5 sm:gap-3 border-t-2 border-slate-600">
+        <!-- Conteúdo injetado dinamicamente conforme o botão clicado -->
+    </div>
+
+    <!-- ==================== BARRA INFERIOR DE AÇÕES (ESTILO POU) ==================== -->
+    <footer class="relative z-30 bg-slate-800 px-2 py-2 sm:px-3 sm:py-2.5 border-t-4 border-slate-700">
+        <div class="grid grid-cols-7 gap-1 sm:gap-2 max-w-4xl mx-auto">
+            
+            <!-- 1. Alimentar -->
+            <button onclick="toggleMenu('food')" id="act-food" class="btn-pou bg-orange-500 hover:bg-orange-400 text-white rounded-2xl py-1.5 px-1 flex flex-col items-center justify-center">
+                <span class="text-lg sm:text-2xl">🍖</span>
+                <span class="text-[9px] sm:text-xs font-bold mt-0.5">Comer</span>
+            </button>
+
+            <!-- 2. Brincar (Brinquedo do Dino, Bola de Futebol, Pintar Ovo, Plataformas) -->
+            <button onclick="toggleMenu('play')" id="act-toy" class="btn-pou bg-yellow-400 hover:bg-yellow-300 text-slate-900 rounded-2xl py-1.5 px-1 flex flex-col items-center justify-center">
+                <span id="toy-btn-icon" class="text-lg sm:text-2xl">🥩</span>
+                <span class="text-[9px] sm:text-xs font-bold mt-0.5">Brincar</span>
+            </button>
+
+            <!-- 3. Esconde-Esconde -->
+            <button onclick="startHideAndSeek()" id="act-hideseek" class="btn-pou bg-teal-500 hover:bg-teal-400 text-white rounded-2xl py-1.5 px-1 flex flex-col items-center justify-center">
+                <span class="text-lg sm:text-2xl">🙈</span>
+                <span class="text-[9px] sm:text-xs font-bold mt-0.5">Esconde</span>
+            </button>
+
+            <!-- 4. Escovar Dentes com Pasta Verde -->
+            <button onclick="brushTeeth()" id="act-brush" class="btn-pou bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl py-1.5 px-1 flex flex-col items-center justify-center">
+                <span class="text-lg sm:text-2xl">🪥</span>
+                <span class="text-[9px] sm:text-xs font-bold mt-0.5">Escovar</span>
+            </button>
+
+            <!-- 5. Roupas (Estampa de Miniaturas do Dino) -->
+            <button onclick="toggleMenu('clothes')" id="act-clothes" class="btn-pou bg-pink-500 hover:bg-pink-400 text-white rounded-2xl py-1.5 px-1 flex flex-col items-center justify-center">
+                <span class="text-lg sm:text-2xl">👕</span>
+                <span class="text-[9px] sm:text-xs font-bold mt-0.5">Roupa</span>
+            </button>
+
+            <!-- 6. Dormir / Apagar Luz -->
+            <button onclick="toggleSleep()" id="act-sleep" class="btn-pou bg-indigo-500 hover:bg-indigo-400 text-white rounded-2xl py-1.5 px-1 flex flex-col items-center justify-center">
+                <span id="sleep-btn-icon" class="text-lg sm:text-2xl">🌙</span>
+                <span id="sleep-btn-text" class="text-[9px] sm:text-xs font-bold mt-0.5">Dormir</span>
+            </button>
+
+            <!-- 7. Show em Trio (Banda) -->
+            <button onclick="toggleBandMode()" id="act-band" class="btn-pou bg-purple-600 hover:bg-purple-500 text-white rounded-2xl py-1.5 px-1 flex flex-col items-center justify-center ring-2 ring-purple-300">
+                <span class="text-lg sm:text-2xl">🎸</span>
+                <span id="band-btn-text" class="text-[9px] sm:text-xs font-bold mt-0.5">Trio</span>
+            </button>
+
+        </div>
+    </footer>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * ESTADO GLOBAL DO JOGO (DINOPOU)
+ * ============================================================================
+ */
+const gameState = {
+    activeDino: 'trex', // 'trex' | 'triceratops' | 'megalodon'
+    isSleeping: false,
+    isPlayingToy: false,
+    isPlayingSoccer: false,
+    isBrushing: false,
+    isBandMode: false,
+    activeMenu: null, // 'food' | 'clothes' | 'play' | null
+
+    // Moedas e Bola de Futebol
+    coins: 0,
+    hasSoccerBall: false,
+    trexSoccerUses: 0, // Na 5ª vez o T-Rex estoura a bola!
+    ballPoppedVisual: false,
+
+    // Esconde-esconde
+    isHideAndSeekActive: false,
+    currentHidingSpot: null, // 'sofa' | 'plant' | 'bookshelf' | 'castle' | 'seaweed'
+
+    // Relógio do jogo: começa às 16:30
+    gameMinutes: 16 * 60 + 30, 
+    isNightTime: false,
+
+    // Status individuais de cada dinossauro
+    dinos: {
+        trex: {
+            name: 'T-Rex',
+            diet: 'meat',
+            hunger: 75,
+            fun: 70,
+            hygiene: 65,
+            energy: 80,
+            outfit: 'mini-blue',
+            toyIcon: '🥩'
+        },
+        triceratops: {
+            name: 'Triceratops',
+            diet: 'veggie',
+            hunger: 80,
+            fun: 75,
+            hygiene: 70,
+            energy: 85,
+            outfit: 'mini-green',
+            toyIcon: '🥬'
+        },
+        megalodon: {
+            name: 'Megalodon',
+            diet: 'fish',
+            hunger: 70,
+            fun: 80,
+            hygiene: 75,
+            energy: 80,
+            outfit: 'mini-orange',
+            toyIcon: '🐠'
+        }
+    }
+};
+
+// Cores das roupas disponíveis (todas estampadas com miniaturas do próprio dinossauro)
+const outfitThemes = {
+    'none': { label: 'Sem Roupa', bg: null, stroke: null },
+    'mini-blue': { label: 'Mini Azul', bg: '#38bdf8', miniColor: '#0369a1' },
+    'mini-red': { label: 'Mini Vermelho', bg: '#fb7185', miniColor: '#be123c' },
+    'mini-green': { label: 'Mini Verde', bg: '#4ade80', miniColor: '#15803d' },
+    'mini-orange': { label: 'Mini Laranja', bg: '#fb923c', miniColor: '#c2410c' },
+    'mini-purple': { label: 'Mini Roxo', bg: '#c084fc', miniColor: '#6b21a8' }
+};
+
+/**
+ * ============================================================================
+ * SISTEMA DE ÁUDIO SINTETIZADO (WEB AUDIO API - SEM ARQUIVOS EXTERNOS)
+ * ============================================================================
+ */
+let audioCtx = null;
+
+function initAudio() {
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+}
+
+function playSound(type) {
+    try {
+        initAudio();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'eat') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(440, now + 0.12);
+            gain.gain.setValueAtTime(0.25, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+            osc.start(now);
+            osc.stop(now + 0.18);
+        } else if (type === 'wrong') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(160, now);
+            osc.frequency.linearRampToValueAtTime(110, now + 0.25);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+            osc.start(now);
+            osc.stop(now + 0.28);
+        } else if (type === 'pop') {
+            // Som de estouro da bola de futebol pelo T-Rex!
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.exponentialRampToValueAtTime(35, now + 0.25);
+            gain.gain.setValueAtTime(0.45, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            osc.start(now);
+            osc.stop(now + 0.28);
+        } else if (type === 'coin' || type === 'win') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(587.33, now);
+            osc.frequency.setValueAtTime(880, now + 0.1);
+            gain.gain.setValueAtTime(0.25, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+            osc.start(now);
+            osc.stop(now + 0.3);
+        } else if (type === 'brush') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, now);
+            osc.frequency.linearRampToValueAtTime(950, now + 0.15);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+            osc.start(now);
+            osc.stop(now + 0.16);
+        } else if (type === 'play') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(350, now);
+            osc.frequency.exponentialRampToValueAtTime(700, now + 0.2);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+            osc.start(now);
+            osc.stop(now + 0.22);
+        } else if (type === 'guitar') {
+            const notes = [329.63, 392.00, 440.00, 493.88, 587.33];
+            const freq = notes[Math.floor(Math.random() * notes.length)];
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+            osc.start(now);
+            osc.stop(now + 0.45);
+        } else if (type === 'drums') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.exponentialRampToValueAtTime(42, now + 0.22);
+            gain.gain.setValueAtTime(0.4, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+            osc.start(now);
+            osc.stop(now + 0.25);
+        } else if (type === 'sing') {
+            const notes = [523.25, 587.33, 659.25, 783.99, 880.00];
+            const freq = notes[Math.floor(Math.random() * notes.length)];
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
+            osc.frequency.linearRampToValueAtTime(freq * 1.06, now + 0.35);
+            gain.gain.setValueAtTime(0.25, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+            osc.start(now);
+            osc.stop(now + 0.4);
+        }
+    } catch (e) {}
+}
+
+/**
+ * ============================================================================
+ * GERADOR DE GRÁFICOS VETORIAIS (SVG) DOS DINOSSAUROS E ROUPAS COM MINIATURAS
+ * ============================================================================
+ */
+
+// Gera o padrão SVG da roupa estampada com várias miniaturas do próprio dinossauro
+function getMiniPatternDefs(dinoType, outfitKey) {
+    const theme = outfitThemes[outfitKey];
+    if (!theme || !theme.bg) return '';
+
+    let miniIcon = '';
+    if (dinoType === 'trex') {
+        // Silhueta fofa de mini T-Rex repetida na camiseta
+        miniIcon = `
+            <g fill="${theme.miniColor}">
+                <path d="M8 14 Q8 7 14 7 L19 7 Q22 7 22 10 L22 12 L18 12 L18 15 L20 15 L20 17 L16 17 L16 22 L13 22 L13 18 L11 18 L11 22 L8 22 L8 17 L4 19 L4 16 Z"/>
+                <circle cx="19" cy="9" r="1" fill="#fff"/>
+            </g>`;
+    } else if (dinoType === 'triceratops') {
+        // Silhueta fofa de mini Triceratops repetida na camiseta
+        miniIcon = `
+            <g fill="${theme.miniColor}">
+                <ellipse cx="12" cy="16" rx="7" ry="5"/>
+                <circle cx="19" cy="14" r="4"/>
+                <polygon points="22,12 26,10 22,14"/>
+                <polygon points="22,15 26,15 22,17"/>
+                <rect x="7" y="19" width="2.5" height="4"/>
+                <rect x="14" y="19" width="2.5" height="4"/>
+            </g>`;
+    } else if (dinoType === 'megalodon') {
+        // Silhueta fofa de mini Megalodon repetida na roupinha
+        miniIcon = `
+            <g fill="${theme.miniColor}">
+                <path d="M5 15 Q13 8 22 15 Q13 22 5 15 Z"/>
+                <polygon points="12,11 15,5 17,11"/>
+                <polygon points="5,15 1,10 2,15 1,20"/>
+            </g>`;
+    }
+
+    return `
+        <defs>
+            <pattern id="pattern-${dinoType}-${outfitKey}" width="28" height="28" patternUnits="userSpaceOnUse">
+                <rect width="28" height="28" fill="${theme.bg}"/>
+                ${miniIcon}
+            </pattern>
+        </defs>
+    `;
+}
+
+// Renderiza o T-Rex completo
+function renderTRexSVG(outfitKey, isSleeping, isBrushing, isBand = false) {
+    const hasOutfit = outfitKey && outfitKey !== 'none';
+    const patternDefs = getMiniPatternDefs('trex', outfitKey);
+    const shirtFill = hasOutfit ? `url(#pattern-trex-${outfitKey})` : 'none';
+
+    return `
+    <svg viewBox="0 0 240 240" class="w-full h-full drop-shadow-xl overflow-visible">
+        ${patternDefs}
+        <!-- Cauda -->
+        <path d="M65 165 Q20 155 15 125 Q35 140 75 142 Z" fill="#16a34a" stroke="#14532d" stroke-width="4" stroke-linejoin="round"/>
+        
+        <!-- Perna traseira -->
+        <path d="M85 175 L80 212 L68 212 Q65 218 75 218 L95 218 L98 175 Z" fill="#15803d" stroke="#14532d" stroke-width="4"/>
+
+        <!-- Corpo principal -->
+        <path d="M75 110 C65 145, 70 185, 115 185 C155 185, 160 145, 145 105 Z" fill="#22c55e" stroke="#14532d" stroke-width="4"/>
+        
+        <!-- Barriga clara (quando sem roupa) -->
+        ${!hasOutfit ? `<path d="M112 115 C135 118, 142 155, 122 180 C105 180, 102 145, 112 115 Z" fill="#bbf7d0"/>` : ''}
+
+        <!-- ROUPA COM MINIATURAS DE T-REX -->
+        ${hasOutfit ? `
+            <path d="M73 114 C66 142, 72 175, 115 176 C150 176, 155 142, 144 112 L130 106 L90 106 Z" 
+                  fill="${shirtFill}" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+            <!-- Gola da camiseta -->
+            <path d="M92 106 Q110 118 128 106" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+        ` : ''}
+
+        <!-- Perna dianteira -->
+        <path d="M122 175 L122 214 L110 214 Q107 220 118 220 L138 220 L136 175 Z" fill="#22c55e" stroke="#14532d" stroke-width="4"/>
+
+        <!-- Cabeça grande de T-Rex -->
+        <path d="M85 112 C80 65, 100 38, 150 40 C188 42, 198 68, 192 85 L155 88 L155 96 L186 98 C182 114, 150 118, 115 114 Z" 
+              fill="#22c55e" stroke="#14532d" stroke-width="4" stroke-linejoin="round"/>
+
+        <!-- Dentes brancos (ou com espuma verde se estiver escovando!) -->
+        <g>
+            <polygon points="158,88 163,96 168,88" fill="${isBrushing ? '#4ade80' : '#ffffff'}" stroke="#14532d" stroke-width="1.5"/>
+            <polygon points="170,88 175,96 180,88" fill="${isBrushing ? '#4ade80' : '#ffffff'}" stroke="#14532d" stroke-width="1.5"/>
+            <polygon points="181,87 185,95 189,86" fill="${isBrushing ? '#4ade80' : '#ffffff'}" stroke="#14532d" stroke-width="1.5"/>
+        </g>
+
+        <!-- Espuma de Pasta de Dente Verde -->
+        ${isBrushing ? `
+            <g fill="#4ade80" stroke="#15803d" stroke-width="2">
+                <circle cx="162" cy="92" r="7"/>
+                <circle cx="174" cy="94" r="9"/>
+                <circle cx="186" cy="91" r="7"/>
+                <circle cx="169" cy="87" r="6"/>
+            </g>
+        ` : ''}
+
+        <!-- Narina -->
+        <circle cx="178" cy="56" r="3" fill="#14532d"/>
+
+        <!-- Olho -->
+        ${isSleeping ? `
+            <path d="M126 64 Q136 74 146 64" fill="none" stroke="#14532d" stroke-width="4" stroke-linecap="round"/>
+        ` : `
+            <circle cx="136" cy="62" r="11" fill="#ffffff" stroke="#14532d" stroke-width="3"/>
+            <circle cx="139" cy="62" r="5.5" fill="#0f172a"/>
+            <circle cx="141" cy="59" r="2" fill="#ffffff"/>
+        `}
+
+        <!-- Bracinhos curtos fofos -->
+        <path d="M142 128 L164 125 L162 133 M164 125 L166 131" fill="none" stroke="#14532d" stroke-width="4" stroke-linecap="round"/>
+
+        <!-- BATERIA (Apenas no modo Show em Trio) -->
+        ${isBand ? `
+            <g transform="translate(115, 145)">
+                <!-- Bumbo central -->
+                <circle cx="45" cy="45" r="32" fill="#ef4444" stroke="#1e293b" stroke-width="4"/>
+                <circle cx="45" cy="45" r="24" fill="#fef3c7" stroke="#94a3b8" stroke-width="2"/>
+                <text x="45" y="51" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e293b">DINO</text>
+                <!-- Prato -->
+                <line x1="82" y1="75" x2="82" y2="10" stroke="#cbd5e1" stroke-width="4"/>
+                <ellipse cx="82" cy="10" rx="22" ry="5" fill="#facc15" stroke="#a16207" stroke-width="2"/>
+                <!-- Baquetas -->
+                <line x1="25" y1="-5" x2="55" y2="20" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>
+            </g>
+        ` : ''}
+    </svg>`;
+}
+
+// Renderiza o Triceratops completo
+function renderTriceratopsSVG(outfitKey, isSleeping, isBrushing, isBand = false) {
+    const hasOutfit = outfitKey && outfitKey !== 'none';
+    const patternDefs = getMiniPatternDefs('triceratops', outfitKey);
+    const shirtFill = hasOutfit ? `url(#pattern-triceratops-${outfitKey})` : 'none';
+
+    return `
+    <svg viewBox="0 0 240 240" class="w-full h-full drop-shadow-xl overflow-visible">
+        ${patternDefs}
+        <!-- Cauda -->
+        <path d="M55 162 Q20 165 12 148 Q30 148 60 142 Z" fill="#ea580c" stroke="#7c2d12" stroke-width="4" stroke-linejoin="round"/>
+
+        <!-- Pernas traseiras -->
+        <rect x="65" y="170" width="22" height="42" rx="8" fill="#c2410c" stroke="#7c2d12" stroke-width="4"/>
+        <rect x="115" y="170" width="22" height="42" rx="8" fill="#c2410c" stroke="#7c2d12" stroke-width="4"/>
+
+        <!-- Corpo robusto de Triceratops -->
+        <ellipse cx="105" cy="148" rx="55" ry="42" fill="#f97316" stroke="#7c2d12" stroke-width="4"/>
+
+        <!-- ROUPA COM MINIATURAS DE TRICERATOPS -->
+        ${hasOutfit ? `
+            <path d="M56 135 C65 110, 130 110, 145 135 C150 165, 130 185, 100 185 C70 185, 52 165, 56 135 Z" 
+                  fill="${shirtFill}" stroke="#1e293b" stroke-width="3.5"/>
+        ` : ''}
+
+        <!-- Pernas dianteiras -->
+        <rect x="78" y="176" width="22" height="42" rx="8" fill="#f97316" stroke="#7c2d12" stroke-width="4"/>
+        <rect x="128" y="176" width="22" height="42" rx="8" fill="#f97316" stroke="#7c2d12" stroke-width="4"/>
+
+        <!-- Babado/Escudo Ósseo da Cabeça -->
+        <path d="M122 85 C115 48, 158 42, 168 78 C175 102, 155 125, 130 115 Z" fill="#fb923c" stroke="#7c2d12" stroke-width="4"/>
+        <!-- Detalhes no escudo -->
+        <circle cx="136" cy="68" r="4" fill="#fed7aa"/>
+        <circle cx="152" cy="72" r="4" fill="#fed7aa"/>
+
+        <!-- Chifres superiores -->
+        <path d="M162 84 L208 66 L168 96 Z" fill="#fefce8" stroke="#7c2d12" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M155 78 L195 56 L162 88 Z" fill="#fefce8" stroke="#7c2d12" stroke-width="3.5" stroke-linejoin="round"/>
+
+        <!-- Cabeça e Focinho -->
+        <path d="M135 95 C155 82, 195 92, 202 118 C205 132, 182 140, 148 134 Z" fill="#f97316" stroke="#7c2d12" stroke-width="4"/>
+
+        <!-- Chifre nasal -->
+        <path d="M192 104 L214 94 L198 113 Z" fill="#fefce8" stroke="#7c2d12" stroke-width="3" stroke-linejoin="round"/>
+
+        <!-- Sorriso e Espuma de Pasta Verde -->
+        <path d="M168 124 Q182 130 194 122" fill="none" stroke="#7c2d12" stroke-width="3" stroke-linecap="round"/>
+        ${isBrushing ? `
+            <g fill="#4ade80" stroke="#15803d" stroke-width="2">
+                <circle cx="175" cy="125" r="7"/>
+                <circle cx="186" cy="126" r="8"/>
+                <circle cx="195" cy="122" r="6"/>
+            </g>
+        ` : ''}
+
+        <!-- Olho -->
+        ${isSleeping ? `
+            <path d="M152 104 Q160 112 168 104" fill="none" stroke="#7c2d12" stroke-width="3.5" stroke-linecap="round"/>
+        ` : `
+            <circle cx="160" cy="102" r="9.5" fill="#ffffff" stroke="#7c2d12" stroke-width="3"/>
+            <circle cx="162" cy="102" r="4.5" fill="#0f172a"/>
+            <circle cx="164" cy="100" r="1.8" fill="#ffffff"/>
+        `}
+
+        <!-- GUITARRA ELÉTRICA (Apenas no modo Show em Trio) -->
+        ${isBand ? `
+            <g transform="translate(85, 130) rotate(-18)">
+                <!-- Braço da guitarra -->
+                <rect x="45" y="16" width="75" height="9" rx="3" fill="#78350f" stroke="#1e293b" stroke-width="2.5"/>
+                <!-- Corpo da guitarra rock -->
+                <path d="M10 10 L50 5 L42 20 L52 35 L10 30 Q0 20 10 10 Z" fill="#ec4899" stroke="#1e293b" stroke-width="3"/>
+                <circle cx="30" cy="20" r="5" fill="#ffffff"/>
+                <!-- Mão do guitarra -->
+                <rect x="115" y="13" width="14" height="15" rx="3" fill="#ec4899" stroke="#1e293b" stroke-width="2.5"/>
+            </g>
+        ` : ''}
+    </svg>`;
+}
+
+// Renderiza o Megalodon completo (dentro do aquário)
+function renderMegalodonSVG(outfitKey, isSleeping, isBrushing, isBand = false) {
+    const hasOutfit = outfitKey && outfitKey !== 'none';
+    const patternDefs = getMiniPatternDefs('megalodon', outfitKey);
+    const shirtFill = hasOutfit ? `url(#pattern-megalodon-${outfitKey})` : 'none';
+
+    return `
+    <svg viewBox="0 0 260 200" class="w-full h-full drop-shadow-lg overflow-visible">
+        ${patternDefs}
+        <!-- Barbatana Dorsal Gigante -->
+        <path d="M115 62 Q132 18 152 62 Z" fill="#0284c7" stroke="#0c4a6e" stroke-width="4" stroke-linejoin="round"/>
+
+        <!-- Cauda de Tubarão -->
+        <path d="M52 102 L14 62 L28 102 L12 142 Z" fill="#0284c7" stroke="#0c4a6e" stroke-width="4" stroke-linejoin="round"/>
+
+        <!-- Corpo Hidrodinâmico do Megalodon -->
+        <path d="M45 102 C75 52, 185 52, 232 98 C205 148, 85 148, 45 102 Z" fill="#0ea5e9" stroke="#0c4a6e" stroke-width="4"/>
+
+        <!-- Barriga branca (quando sem roupa) -->
+        ${!hasOutfit ? `<path d="M62 110 C105 142, 185 140, 224 104 C180 120, 105 120, 62 110 Z" fill="#f0f9ff"/>` : ''}
+
+        <!-- ROUPA COM MINIATURAS DE MEGALODON -->
+        ${hasOutfit ? `
+            <path d="M95 64 C125 60, 155 62, 175 72 L172 132 C145 138, 115 138, 92 128 Z" 
+                  fill="${shirtFill}" stroke="#0f172a" stroke-width="3.5" stroke-linejoin="round"/>
+        ` : ''}
+
+        <!-- Guelras -->
+        <path d="M168 85 Q164 98 168 110 M176 87 Q172 98 176 108" fill="none" stroke="#0c4a6e" stroke-width="3" stroke-linecap="round"/>
+
+        <!-- Boca e Dentes Afiados (ou com espuma verde!) -->
+        <path d="M185 112 Q208 124 226 106" fill="none" stroke="#0c4a6e" stroke-width="3.5" stroke-linecap="round"/>
+        <g fill="${isBrushing ? '#4ade80' : '#ffffff'}" stroke="#0c4a6e" stroke-width="1.5">
+            <polygon points="192,114 196,121 200,115"/>
+            <polygon points="203,115 207,122 211,114"/>
+            <polygon points="214,113 217,119 221,111"/>
+        </g>
+
+        <!-- Espuma de Pasta Verde -->
+        ${isBrushing ? `
+            <g fill="#4ade80" stroke="#15803d" stroke-width="2">
+                <circle cx="196" cy="116" r="7"/>
+                <circle cx="208" cy="117" r="9"/>
+                <circle cx="219" cy="113" r="7"/>
+            </g>
+        ` : ''}
+
+        <!-- Barbatana Peitoral -->
+        <path d="M135 122 L112 156 L154 132 Z" fill="#0284c7" stroke="#0c4a6e" stroke-width="3.5" stroke-linejoin="round"/>
+
+        <!-- Olho -->
+        ${isSleeping ? `
+            <path d="M186 86 Q194 94 202 86" fill="none" stroke="#0c4a6e" stroke-width="3.5" stroke-linecap="round"/>
+        ` : `
+            <circle cx="195" cy="85" r="9" fill="#ffffff" stroke="#0c4a6e" stroke-width="3"/>
+            <circle cx="197" cy="85" r="4.5" fill="#0f172a"/>
+            <circle cx="199" cy="83" r="1.8" fill="#ffffff"/>
+        `}
+
+        <!-- MICROFONE DE CANTOR (Apenas no modo Show em Trio) -->
+        ${isBand ? `
+            <g transform="translate(215, 95)">
+                <line x1="20" y1="25" x2="20" y2="95" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+                <circle cx="20" cy="16" r="12" fill="#94a3b8" stroke="#1e293b" stroke-width="3"/>
+                <line x1="10" y1="16" x2="30" y2="16" stroke="#334155" stroke-width="2"/>
+            </g>
+        ` : ''}
+    </svg>`;
+}
+
+/**
+ * ============================================================================
+ * ATUALIZAÇÃO VISUAL DA CENA E INTERFACE
+ * ============================================================================
+ */
+function renderCurrentPet() {
+    const key = gameState.activeDino;
+    const dino = gameState.dinos[key];
+
+    const landContainer = document.getElementById('land-pet-container');
+    const landSvg = document.getElementById('land-dino-svg');
+    const aquaContainer = document.getElementById('aquarium-container');
+    const megaSvg = document.getElementById('megalodon-svg');
+
+    // Atualiza botão de brinquedo na barra inferior e contador de moedas
+    document.getElementById('toy-btn-icon').textContent = dino.toyIcon;
+    document.getElementById('coin-count').textContent = gameState.coins;
+
+    // Atualiza destaque nos botões superiores de seleção
+    ['trex', 'triceratops', 'megalodon'].forEach(id => {
+        const btn = document.getElementById(`btn-select-${id}`);
+        if (id === key) {
+            btn.className = 'btn-pou px-2 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-emerald-500 text-white ring-2 ring-white';
+        } else {
+            btn.className = 'btn-pou px-2 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 bg-slate-600 text-slate-200 hover:bg-slate-500';
+        }
+    });
+
+    // Se estiver no meio do Esconde-Esconde, esconde o pet principal para ele ficar atrás do objeto!
+    if (gameState.isHideAndSeekActive) {
+        if (key === 'megalodon') {
+            landContainer.classList.add('hidden');
+            aquaContainer.classList.remove('hidden');
+            megaSvg.classList.add('opacity-0');
+        } else {
+            aquaContainer.classList.add('hidden');
+            landContainer.classList.add('hidden');
+        }
+        updateStatsUI();
+        return;
+    } else {
+        megaSvg.classList.remove('opacity-0');
+    }
+
+    if (key === 'megalodon') {
+        // Mostra o Aquário com o Megalodon
+        landContainer.classList.add('hidden');
+        aquaContainer.classList.remove('hidden');
+        megaSvg.innerHTML = renderMegalodonSVG(dino.outfit, gameState.isSleeping, gameState.isBrushing, false);
+        
+        megaSvg.className = 'relative z-10 w-full h-full flex items-center justify-center ' + 
+            ((gameState.isPlayingToy || gameState.isPlayingSoccer) ? 'anim-flip' : 'anim-swim');
+        
+        const aquaToys = document.getElementById('aquarium-toys');
+        if (gameState.isPlayingToy) {
+            aquaToys.innerHTML = `
+                <span class="absolute top-8 left-8 text-3xl animate-bounce">🐠</span>
+                <span class="absolute bottom-14 right-10 text-3xl animate-pulse">🐡</span>
+                <span class="absolute top-12 right-14 text-2xl animate-bounce" style="animation-delay: 0.3s;">🐟</span>
+            `;
+            aquaToys.classList.remove('hidden');
+        } else if (gameState.isPlayingSoccer) {
+            aquaToys.innerHTML = `<span class="absolute top-10 left-1/2 text-5xl anim-soccer">⚽</span>`;
+            aquaToys.classList.remove('hidden');
+        } else {
+            aquaToys.classList.add('hidden');
+        }
+
+    } else {
+        // Mostra T-Rex ou Triceratops na sala
+        aquaContainer.classList.add('hidden');
+        landContainer.classList.remove('hidden');
+
+        if (key === 'trex') {
+            landSvg.innerHTML = renderTRexSVG(dino.outfit, gameState.isSleeping, gameState.isBrushing, false);
+        } else {
+            landSvg.innerHTML = renderTriceratopsSVG(dino.outfit, gameState.isSleeping, gameState.isBrushing, false);
+        }
+
+        const toyOverlay = document.getElementById('active-toy-overlay');
+        if (gameState.isPlayingSoccer) {
+            // Brincando com a Bola de Futebol comprada por 5 moedas!
+            landSvg.className = 'w-60 h-60 sm:w-72 sm:h-72 anim-jump';
+            if (gameState.ballPoppedVisual) {
+                toyOverlay.innerHTML = '<div class="flex flex-col items-center"><span class="text-5xl">💥💨</span><span class="bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">BOLA ESTOURADA!</span></div>';
+            } else {
+                toyOverlay.innerHTML = '<div class="text-5xl anim-soccer">⚽</div>';
+            }
+            toyOverlay.classList.remove('hidden');
+            toyOverlay.style.top = 'auto';
+            toyOverlay.style.bottom = '15px';
+        } else if (gameState.isPlayingToy) {
+            if (key === 'trex') {
+                // T-Rex de barriga para cima brincando com o bife de brinquedo!
+                landSvg.className = 'w-60 h-60 sm:w-72 sm:h-72 anim-belly';
+                toyOverlay.innerHTML = '<div class="text-6xl animate-bounce">🥩</div>';
+                toyOverlay.classList.remove('hidden');
+                toyOverlay.style.top = '15%';
+                toyOverlay.style.bottom = 'auto';
+            } else if (key === 'triceratops') {
+                // Triceratops pulando e brincando com folhas e verduras
+                landSvg.className = 'w-60 h-60 sm:w-72 sm:h-72 anim-jump';
+                toyOverlay.innerHTML = '<div class="flex gap-3 text-5xl animate-pulse"><span>🥬</span><span>🥦</span><span>🌿</span></div>';
+                toyOverlay.classList.remove('hidden');
+                toyOverlay.style.top = 'auto';
+                toyOverlay.style.bottom = '-10px';
+            }
+        } else {
+            landSvg.className = 'w-60 h-60 sm:w-72 sm:h-72 anim-idle';
+            toyOverlay.classList.add('hidden');
+        }
+    }
+
+    updateStatsUI();
+}
+
+function updateStatsUI() {
+    const dino = gameState.dinos[gameState.activeDino];
+    const stats = ['hunger', 'fun', 'hygiene', 'energy'];
+
+    stats.forEach(stat => {
+        const val = Math.round(dino[stat]);
+        document.getElementById(`val-${stat}`).textContent = val;
+        const bar = document.getElementById(`bar-${stat}`);
+        bar.style.width = `${val}%`;
+
+        // Muda cor se estiver crítico (< 30%)
+        if (val < 30) {
+            bar.classList.remove('bg-green-400', 'bg-yellow-400', 'bg-cyan-400', 'bg-purple-400');
+            bar.classList.add('bg-red-500');
+        } else {
+            bar.classList.remove('bg-red-500');
+            if (stat === 'hunger') bar.classList.add('bg-green-400');
+            if (stat === 'fun') bar.classList.add('bg-yellow-400');
+            if (stat === 'hygiene') bar.classList.add('bg-cyan-400');
+            if (stat === 'energy') bar.classList.add('bg-purple-400');
+        }
+    });
+}
+
+function showToast(msg) {
+    const toast = document.getElementById('toast-msg');
+    toast.textContent = msg;
+    toast.classList.remove('opacity-0');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+    }, 2400);
+}
+
+function showSpeechBubble(text, duration = 0) {
+    const bubble = document.getElementById('speech-bubble');
+    const textEl = document.getElementById('speech-text');
+    textEl.textContent = text;
+    bubble.classList.remove('hidden');
+
+    clearTimeout(bubble._timer);
+    if (duration > 0) {
+        bubble._timer = setTimeout(() => {
+            // Se ainda for noite e não estiver dormindo, mantém o aviso de sono
+            if (gameState.isNightTime && !gameState.isSleeping) {
+                textEl.textContent = "ai ai, como estou com sono, vamos dormir ? ";
+            } else {
+                bubble.classList.add('hidden');
+            }
+        }, duration);
+    }
+}
+
+function hideSpeechBubble() {
+    document.getElementById('speech-bubble').classList.add('hidden');
+}
+
+/**
+ * ============================================================================
+ * AÇÕES E INTERAÇÕES DO JOGADOR
+ * ============================================================================
+ */
+
+// Trocar entre T-Rex, Triceratops e Megalodon
+function selectDino(dinoKey) {
+    initAudio();
+    if (gameState.isBandMode) {
+        toggleBandMode();
+    }
+    if (gameState.isHideAndSeekActive) {
+        endHideAndSeek(false);
+    }
+    gameState.activeDino = dinoKey;
+    gameState.isPlayingToy = false;
+    gameState.isPlayingSoccer = false;
+    gameState.isBrushing = false;
+    closeSubMenu();
+    renderCurrentPet();
+    playSound('play');
+
+    if (gameState.isNightTime && !gameState.isSleeping) {
+        showSpeechBubble("ai ai, como estou com sono, vamos dormir ? ");
+    }
+}
+
+// Clique direto no dinossauro para carinho
+function petClicked() {
+    initAudio();
+    if (gameState.isHideAndSeekActive) return;
+    if (gameState.isSleeping) {
+        showToast("Shhh! Ele está dormindo... Clique em Acordar se quiser.");
+        return;
+    }
+    const dino = gameState.dinos[gameState.activeDino];
+    dino.fun = Math.min(100, dino.fun + 4);
+    playSound('play');
+    updateStatsUI();
+
+    const landSvg = document.getElementById('land-dino-svg');
+    if (gameState.activeDino !== 'megalodon' && !gameState.isPlayingToy && !gameState.isPlayingSoccer) {
+        landSvg.classList.add('anim-chew');
+        setTimeout(() => landSvg.classList.remove('anim-chew'), 400);
+    }
+}
+
+// Abrir/Fechar sub-menus de Comida, Roupas ou Brincadeiras
+function toggleMenu(menuType) {
+    initAudio();
+    if (gameState.isBandMode) {
+        showToast("Saia do Show em Trio primeiro!");
+        return;
+    }
+    if (gameState.isSleeping) {
+        showToast("Acorde o dinossauro primeiro!");
+        return;
+    }
+    if (gameState.isHideAndSeekActive) {
+        showToast("Encontre o dinossauro escondido primeiro!");
+        return;
+    }
+
+    const subMenu = document.getElementById('sub-menu');
+    if (gameState.activeMenu === menuType) {
+        closeSubMenu();
+        return;
+    }
+
+    gameState.activeMenu = menuType;
+    subMenu.classList.remove('hidden');
+
+    if (menuType === 'food') {
+        subMenu.innerHTML = `
+            <button onclick="feedDino('meat')" class="btn-pou bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5">
+                <span class="text-lg">🥩</span> Carne (Carnívoro)
+            </button>
+            <button onclick="feedDino('veggie')" class="btn-pou bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5">
+                <span class="text-lg">🥬</span> Folhas/Vegetais (Herbívoro)
+            </button>
+            <button onclick="feedDino('fish')" class="btn-pou bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5">
+                <span class="text-lg">🐟</span> Peixe (Aquático)
+            </button>
+        `;
+    } else if (menuType === 'clothes') {
+        const dinoName = gameState.dinos[gameState.activeDino].name;
+        subMenu.innerHTML = `
+            <span class="text-white text-xs font-bold hidden sm:inline">Mini ${dinoName}:</span>
+            <button onclick="changeOutfit('none')" class="btn-pou bg-slate-500 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold">Sem</button>
+            <button onclick="changeOutfit('mini-blue')" class="btn-pou bg-sky-400 text-slate-900 px-2.5 py-1.5 rounded-xl text-xs font-bold">👕 Azul</button>
+            <button onclick="changeOutfit('mini-red')" class="btn-pou bg-rose-400 text-slate-900 px-2.5 py-1.5 rounded-xl text-xs font-bold">👕 Vermelho</button>
+            <button onclick="changeOutfit('mini-green')" class="btn-pou bg-green-400 text-slate-900 px-2.5 py-1.5 rounded-xl text-xs font-bold">👕 Verde</button>
+            <button onclick="changeOutfit('mini-orange')" class="btn-pou bg-orange-400 text-slate-900 px-2.5 py-1.5 rounded-xl text-xs font-bold">👕 Laranja</button>
+            <button onclick="changeOutfit('mini-purple')" class="btn-pou bg-purple-400 text-slate-900 px-2.5 py-1.5 rounded-xl text-xs font-bold">👕 Roxo</button>
+        `;
+    } else if (menuType === 'play') {
+        const dino = gameState.dinos[gameState.activeDino];
+        const soccerLabel = gameState.hasSoccerBall
+            ? (gameState.activeDino === 'trex' ? `⚽ Jogar Bola (${5 - gameState.trexSoccerUses}x)` : `⚽ Jogar Bola`)
+            : `⚽ Comprar Bola (5 🪙)`;
+
+        subMenu.innerHTML = `
+            <button onclick="playWithToy()" class="btn-pou bg-amber-400 hover:bg-amber-300 text-slate-900 px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1">
+                <span>${dino.toyIcon}</span> Brinquedo
+            </button>
+            <button onclick="handleSoccerBallAction()" class="btn-pou ${gameState.hasSoccerBall ? 'bg-emerald-500 text-white' : 'bg-slate-600 text-amber-300 border border-amber-400'} px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1">
+                ${soccerLabel}
+            </button>
+            <button onclick="openEggPaintModal()" class="btn-pou bg-pink-500 hover:bg-pink-400 text-white px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1">
+                🥚 Pintar Ovos
+            </button>
+            <button onclick="openPlatformerModal()" class="btn-pou bg-sky-500 hover:bg-sky-400 text-white px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1">
+                🏃 Plataformas (+🪙)
+            </button>
+        `;
+    }
+}
+
+function closeSubMenu() {
+    gameState.activeMenu = null;
+    document.getElementById('sub-menu').classList.add('hidden');
+}
+
+// Alimentar o Dinossauro (Verifica se a dieta está correta!)
+function feedDino(foodType) {
+    initAudio();
+    const dino = gameState.dinos[gameState.activeDino];
+
+    if (dino.diet !== foodType) {
+        playSound('wrong');
+        let expected = dino.diet === 'meat' ? 'carne 🥩' : (dino.diet === 'veggie' ? 'folhas e vegetais 🥬' : 'peixes 🐟');
+        showSpeechBubble(`Eca! Eu sou ${dino.name}, eu só como ${expected}!`, 3000);
+        return;
+    }
+
+    // Comida correta!
+    playSound('eat');
+    dino.hunger = Math.min(100, dino.hunger + 22);
+    // Comer suja um pouquinho os dentes para incentivar a escovação com pasta verde
+    dino.hygiene = Math.max(0, dino.hygiene - 6);
+    updateStatsUI();
+
+    const icons = { meat: '🥩', veggie: '🥬', fish: '🐟' };
+    triggerFloatingAnimation(icons[foodType]);
+    showToast(`Nham nham! ${dino.name} adorou a comida!`);
+}
+
+// Trocar de roupa com miniaturas do próprio dinossauro
+function changeOutfit(outfitKey) {
+    initAudio();
+    const dino = gameState.dinos[gameState.activeDino];
+    dino.outfit = outfitKey;
+    playSound('play');
+    renderCurrentPet();
+
+    if (outfitKey === 'none') {
+        showToast(`${dino.name} tirou a roupinha.`);
+    } else {
+        showToast(`Roupa nova com vários mini ${dino.name}s! 😍`);
+    }
+}
+
+// Brincar com o brinquedo específico de cada dinossauro
+function playWithToy() {
+    initAudio();
+    if (gameState.isBandMode || gameState.isSleeping || gameState.isHideAndSeekActive) return;
+
+    closeSubMenu();
+    gameState.isBrushing = false;
+    gameState.isPlayingSoccer = false;
+    gameState.isPlayingToy = !gameState.isPlayingToy;
+    const dino = gameState.dinos[gameState.activeDino];
+
+    if (gameState.isPlayingToy) {
+        playSound('play');
+        dino.fun = Math.min(100, dino.fun + 20);
+        dino.energy = Math.max(0, dino.energy - 8);
+
+        if (gameState.activeDino === 'trex') {
+            showToast("Haha! O T-Rex virou de barriga para cima brincando com o bife de brinquedo! 🥩");
+        } else if (gameState.activeDino === 'triceratops') {
+            showToast("O Triceratops está pulando feliz com as folhas e verduras! 🥬🥦");
+        } else {
+            showToast("O Megalodon está dando piruetas com os peixinhos de brinquedo! 🐠");
+        }
+
+        clearTimeout(gameState._toyTimer);
+        gameState._toyTimer = setTimeout(() => {
+            gameState.isPlayingToy = false;
+            renderCurrentPet();
+        }, 4500);
+    }
+
+    renderCurrentPet();
+}
+
+/**
+ * ============================================================================
+ * BOLA DE FUTEBOL (5 MOEDAS) E REGRA DE ESTOURO DO T-REX APÓS 5 BRINCADEIRAS
+ * ============================================================================
+ */
+function handleSoccerBallAction() {
+    initAudio();
+    if (!gameState.hasSoccerBall) {
+        if (gameState.coins >= 5) {
+            gameState.coins -= 5;
+            gameState.hasSoccerBall = true;
+            gameState.trexSoccerUses = 0;
+            gameState.ballPoppedVisual = false;
+            playSound('win');
+            showToast("⚽ Você comprou uma Bola de Futebol nova! Vamos brincar!");
+            toggleMenu('play'); // Atualiza o texto do botão
+            renderCurrentPet();
+        } else {
+            playSound('wrong');
+            showToast(`Você tem ${gameState.coins}/5 moedas! Jogue Plataformas para ganhar moedas 🪙.`);
+        }
+        return;
+    }
+
+    // Já possui a bola de futebol -> brinca com ela!
+    closeSubMenu();
+    gameState.isPlayingToy = false;
+    gameState.isBrushing = false;
+    gameState.isPlayingSoccer = true;
+    gameState.ballPoppedVisual = false;
+
+    const dino = gameState.dinos[gameState.activeDino];
+    dino.fun = Math.min(100, dino.fun + 22);
+    dino.energy = Math.max(0, dino.energy - 8);
+
+    if (gameState.activeDino === 'trex') {
+        gameState.trexSoccerUses++;
+        if (gameState.trexSoccerUses >= 5) {
+            // Na 5ª vez, o T-Rex estoura a bola!
+            playSound('pop');
+            gameState.ballPoppedVisual = true;
+            gameState.hasSoccerBall = false;
+            gameState.trexSoccerUses = 0;
+            renderCurrentPet();
+            showSpeechBubble("OPS! Brincamos 5 vezes e eu estourei a bola! 💥 Junte 5 moedas para outra!", 4500);
+            showToast("💥 POF! O T-Rex mordeu forte e estourou a bola na 5ª vez!");
+
+            clearTimeout(gameState._toyTimer);
+            gameState._toyTimer = setTimeout(() => {
+                gameState.isPlayingSoccer = false;
+                gameState.ballPoppedVisual = false;
+                renderCurrentPet();
+            }, 3500);
+            return;
+        } else {
+            playSound('play');
+            const restantes = 5 - gameState.trexSoccerUses;
+            showToast(`⚽ Gol do T-Rex! Cuidado: ele aguenta mais ${restantes}x antes de estourar a bola!`);
+        }
+    } else {
+        playSound('play');
+        showToast(`⚽ ${dino.name} está se divertindo muito chutando a bola de futebol!`);
+    }
+
+    renderCurrentPet();
+    clearTimeout(gameState._toyTimer);
+    gameState._toyTimer = setTimeout(() => {
+        gameState.isPlayingSoccer = false;
+        renderCurrentPet();
+    }, 3500);
+}
+
+/**
+ * ============================================================================
+ * ESCONDE-ESCONDE COM TELA PRETA E ESCONDERIJOS MEDIANOS
+ * ============================================================================
+ */
+function startHideAndSeek() {
+    initAudio();
+    if (gameState.isBandMode) {
+        showToast("Saia do Show em Trio primeiro!");
+        return;
+    }
+    if (gameState.isSleeping) {
+        showToast("Acorde o dinossauro primeiro!");
+        return;
+    }
+    if (gameState.isHideAndSeekActive) return;
+
+    closeSubMenu();
+    gameState.isPlayingToy = false;
+    gameState.isPlayingSoccer = false;
+    gameState.isBrushing = false;
+    hideSpeechBubble();
+
+    // Escolhe esconderijo mediano compatível com o dinossauro atual
+    const spots = (gameState.activeDino === 'megalodon')
+        ? ['castle', 'seaweed']
+        : ['sofa', 'plant', 'bookshelf'];
+    const chosen = spots[Math.floor(Math.random() * spots.length)];
+    gameState.currentHidingSpot = chosen;
+
+    // 1. Deixa a tela totalmente preta para o jogador não ver onde ele foi
+    const blackout = document.getElementById('hideseek-blackout');
+    blackout.classList.remove('hidden');
+    playSound('play');
+
+    setTimeout(() => {
+        // 2. Enquanto está escuro, esconde o dino e coloca a pista visível (dificuldade mediana)
+        gameState.isHideAndSeekActive = true;
+        renderCurrentPet();
+
+        // Limpa pistas antigas
+        ['sofa', 'plant', 'bookshelf', 'castle', 'seaweed'].forEach(s => {
+            const el = document.getElementById(`clue-${s}`);
+            if (el) el.classList.add('hidden');
+        });
+
+        const clueEl = document.getElementById(`clue-${chosen}`);
+        const emojiMap = { trex: '🦖', triceratops: '🦕', megalodon: '🦈' };
+        if (clueEl) {
+            clueEl.textContent = emojiMap[gameState.activeDino];
+            clueEl.classList.remove('hidden');
+        }
+
+        // 3. Volta a luz para o jogador procurar!
+        blackout.classList.add('hidden');
+        document.getElementById('hideseek-banner').classList.remove('hidden');
+        showToast("🔍 Pronto! Clique onde o dinossauro está escondido!");
+    }, 2400);
+}
+
+function checkHideSpot(spotClicked) {
+    if (!gameState.isHideAndSeekActive) return;
+    initAudio();
+
+    if (spotClicked === gameState.currentHidingSpot) {
+        // Achou!
+        playSound('win');
+        const dino = gameState.dinos[gameState.activeDino];
+        dino.fun = Math.min(100, dino.fun + 25);
+        endHideAndSeek(true);
+        showSpeechBubble(`Achou!! Haha, que divertido brincar de esconde-esconde! 🎉`, 3200);
+    } else {
+        playSound('wrong');
+        showToast("Não está aí! Olhe bem atrás dos móveis ou no aquário 👀");
+    }
+}
+
+function endHideAndSeek(found) {
+    gameState.isHideAndSeekActive = false;
+    gameState.currentHidingSpot = null;
+    document.getElementById('hideseek-banner').classList.add('hidden');
+    ['sofa', 'plant', 'bookshelf', 'castle', 'seaweed'].forEach(s => {
+        const el = document.getElementById(`clue-${s}`);
+        if (el) el.classList.add('hidden');
+    });
+    renderCurrentPet();
+}
+
+/**
+ * ============================================================================
+ * MINIJOGO 2: PINTAR OVOS DE DINOSSAURO (FORMAS E CORES VIBRANTES)
+ * ============================================================================
+ */
+let eggBrushColor = '#ef4444';
+let isDrawingEgg = false;
+const eggColors = [
+    '#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#3b82f6',
+    '#8b5cf6', '#ec4899', '#ffffff', '#1e293b', '#a3e635', '#f43f5e'
+];
+
+function openEggPaintModal() {
+    initAudio();
+    closeSubMenu();
+    document.getElementById('modal-egg-paint').classList.remove('hidden');
+
+    // Monta paleta de cores
+    const palette = document.getElementById('egg-color-palette');
+    palette.innerHTML = eggColors.map(c => `
+        <button onclick="selectEggColor('${c}')" style="background:${c}" 
+            class="w-7 h-7 rounded-full border-2 ${eggBrushColor === c ? 'border-white scale-110 ring-2 ring-amber-300' : 'border-slate-900'} transition-transform"></button>
+    `).join('');
+
+    if (!document.getElementById('egg-canvas')._initialized) {
+        resetEggCanvas();
+        setupEggCanvasEvents();
+        document.getElementById('egg-canvas')._initialized = true;
+    }
+}
+
+function closeEggPaintModal() {
+    document.getElementById('modal-egg-paint').classList.add('hidden');
+}
+
+function selectEggColor(color) {
+    eggBrushColor = color;
+    openEggPaintModal();
+}
+
+function drawEggClipPath(ctx, w, h) {
+    ctx.beginPath();
+    // Formato realista de ovo de dinossauro
+    ctx.moveTo(w / 2, 20);
+    ctx.bezierCurveTo(w * 0.88, 20, w * 0.92, h * 0.65, w * 0.82, h * 0.84);
+    ctx.bezierCurveTo(w * 0.72, h - 18, w * 0.28, h - 18, w * 0.18, h * 0.84);
+    ctx.bezierCurveTo(w * 0.08, h * 0.65, w * 0.12, 20, w / 2, 20);
+    ctx.closePath();
+}
+
+function resetEggCanvas() {
+    const canvas = document.getElementById('egg-canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.save();
+    drawEggClipPath(ctx, canvas.width, canvas.height);
+    ctx.fillStyle = '#fef3c7';
+    ctx.fill();
+    ctx.restore();
+
+    // Contorno do ovo
+    drawEggClipPath(ctx, canvas.width, canvas.height);
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#78350f';
+    ctx.stroke();
+}
+
+function setupEggCanvasEvents() {
+    const canvas = document.getElementById('egg-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function paintAt(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = (clientX - rect.left) * (canvas.width / rect.width);
+        const y = (clientY - rect.top) * (canvas.height / rect.height);
+
+        ctx.save();
+        drawEggClipPath(ctx, canvas.width, canvas.height);
+        ctx.clip();
+
+        ctx.fillStyle = eggBrushColor;
+        ctx.beginPath();
+        ctx.arc(x, y, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Redesenha borda
+        drawEggClipPath(ctx, canvas.width, canvas.height);
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#78350f';
+        ctx.stroke();
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+        isDrawingEgg = true;
+        paintAt(e.clientX, e.clientY);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+        if (isDrawingEgg) paintAt(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointerup', () => {
+        isDrawingEgg = false;
+    });
+}
+
+function stampEggPattern(patternType) {
+    initAudio();
+    playSound('play');
+    const canvas = document.getElementById('egg-canvas');
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+
+    ctx.save();
+    drawEggClipPath(ctx, w, h);
+    ctx.clip();
+
+    ctx.fillStyle = eggBrushColor;
+    ctx.strokeStyle = eggBrushColor;
+
+    if (patternType === 'fill') {
+        ctx.fillRect(0, 0, w, h);
+    } else if (patternType === 'spots') {
+        const spots = [[75, 80, 14], [140, 95, 16], [90, 150, 18], [150, 175, 13], [65, 200, 12], [115, 220, 15], [110, 50, 10]];
+        spots.forEach(([sx, sy, sr]) => {
+            ctx.beginPath();
+            ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    } else if (patternType === 'stripes') {
+        for (let y = 55; y < h - 30; y += 38) {
+            ctx.fillRect(20, y, w - 40, 14);
+        }
+    } else if (patternType === 'zigzag') {
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        for (let row = 75; row <= 205; row += 55) {
+            ctx.beginPath();
+            for (let x = 25; x <= w - 25; x += 25) {
+                const offsetY = ((x / 25) % 2 === 0) ? -12 : 12;
+                if (x === 25) ctx.moveTo(x, row + offsetY);
+                else ctx.lineTo(x, row + offsetY);
+            }
+            ctx.stroke();
+        }
+    } else if (patternType === 'stars') {
+        ctx.font = '28px sans-serif';
+        ctx.fillText('★', 65, 95);
+        ctx.fillText('★', 130, 115);
+        ctx.fillText('★', 80, 165);
+        ctx.fillText('★', 135, 205);
+        ctx.fillText('★', 95, 235);
+    } else if (patternType === 'hearts') {
+        ctx.font = '26px sans-serif';
+        ctx.fillText('♥', 70, 95);
+        ctx.fillText('♥', 132, 110);
+        ctx.fillText('♥', 78, 165);
+        ctx.fillText('♥', 130, 200);
+        ctx.fillText('♥', 95, 230);
+    }
+
+    ctx.restore();
+    drawEggClipPath(ctx, w, h);
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#78350f';
+    ctx.stroke();
+}
+
+function savePaintedEgg() {
+    initAudio();
+    playSound('win');
+    const canvas = document.getElementById('egg-canvas');
+    const dataUrl = canvas.toDataURL('image/png');
+
+    const displayEl = document.getElementById('displayed-egg-corner');
+    displayEl.innerHTML = `<img src="${dataUrl}" alt="Ovo Pintado" class="w-full h-full object-contain"/>`;
+    displayEl.classList.remove('hidden');
+
+    const dino = gameState.dinos[gameState.activeDino];
+    dino.fun = Math.min(100, dino.fun + 20);
+    updateStatsUI();
+
+    closeEggPaintModal();
+    showToast("🥚 Lindo! Seu ovo pintado está em exibição na sala de estar!");
+}
+
+/**
+ * ============================================================================
+ * MINIJOGO 3: PULAR PLATAFORMAS (GANHA 1 MOEDA AO CHEGAR NO FINAL)
+ * ============================================================================
+ */
+let platAnimId = null;
+const platKeys = { left: false, right: false };
+let platPlayer = { x: 30, y: 150, w: 32, h: 32, vx: 0, vy: 0, onGround: false };
+let platLevels = [];
+
+function openPlatformerModal() {
+    initAudio();
+    closeSubMenu();
+    document.getElementById('modal-platformer').classList.remove('hidden');
+    document.getElementById('plat-coin-display').textContent = gameState.coins;
+    initPlatformerLevel();
+}
+
+function closePlatformerModal() {
+    document.getElementById('modal-platformer').classList.add('hidden');
+    cancelAnimationFrame(platAnimId);
+}
+
+function initPlatformerLevel() {
+    const canvas = document.getElementById('platformer-canvas');
+    canvas.width = canvas.parentElement.clientWidth || 640;
+    canvas.height = canvas.parentElement.clientHeight || 320;
+
+    const w = canvas.width;
+    const h = canvas.height;
+
+    platPlayer = { x: 24, y: h - 90, w: 32, h: 32, vx: 0, vy: 0, onGround: false };
+
+    // Plataformas escalonadas até a bandeira final
+    platLevels = [
+        { x: 10, y: h - 45, w: w * 0.22, h: 20, goal: false },
+        { x: w * 0.27, y: h - 95, w: w * 0.18, h: 18, goal: false },
+        { x: w * 0.49, y: h - 145, w: w * 0.18, h: 18, goal: false },
+        { x: w * 0.71, y: h - 195, w: w * 0.25, h: 20, goal: true } // Plataforma final com troféu/moeda
+    ];
+
+    cancelAnimationFrame(platAnimId);
+    loopPlatformer();
+}
+
+function triggerPlatJump() {
+    initAudio();
+    if (platPlayer.onGround) {
+        platPlayer.vy = -11.5;
+        platPlayer.onGround = false;
+        playSound('play');
+    }
+}
+
+window.addEventListener('keydown', (e) => {
+    if (document.getElementById('modal-platformer').classList.contains('hidden')) return;
+    if (e.key === 'ArrowLeft' || e.key === 'a') platKeys.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd') platKeys.right = true;
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') triggerPlatJump();
+});
+window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a') platKeys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd') platKeys.right = false;
+});
+
+function loopPlatformer() {
+    const canvas = document.getElementById('platformer-canvas');
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+
+    // Física
+    if (platKeys.left) platPlayer.vx = -4.5;
+    else if (platKeys.right) platPlayer.vx = 4.5;
+    else platPlayer.vx *= 0.8;
+
+    platPlayer.vy += 0.52; // Gravidade
+    platPlayer.x += platPlayer.vx;
+    platPlayer.y += platPlayer.vy;
+    platPlayer.onGround = false;
+
+    // Limites laterais
+    if (platPlayer.x < 0) platPlayer.x = 0;
+    if (platPlayer.x + platPlayer.w > w) platPlayer.x = w - platPlayer.w;
+
+    // Colisão com plataformas
+    for (const p of platLevels) {
+        if (
+            platPlayer.vy >= 0 &&
+            platPlayer.x + platPlayer.w > p.x &&
+            platPlayer.x < p.x + p.w &&
+            platPlayer.y + platPlayer.h >= p.y &&
+            platPlayer.y + platPlayer.h <= p.y + p.h + 12
+        ) {
+            platPlayer.y = p.y - platPlayer.h;
+            platPlayer.vy = 0;
+            platPlayer.onGround = true;
+
+            if (p.goal) {
+                // Chegou ao final do percurso! Ganha +1 Moeda!
+                gameState.coins += 1;
+                document.getElementById('coin-count').textContent = gameState.coins;
+                document.getElementById('plat-coin-display').textContent = gameState.coins;
+                gameState.dinos[gameState.activeDino].fun = Math.min(100, gameState.dinos[gameState.activeDino].fun + 15);
+                updateStatsUI();
+                playSound('coin');
+                showToast(`🏆 Parabéns! Você chegou ao final e ganhou +1 Moeda! Total: ${gameState.coins} 🪙`);
+                initPlatformerLevel();
+                return;
+            }
+        }
+    }
+
+    // Se cair no buraco, reinicia na primeira plataforma
+    if (platPlayer.y > h + 30) {
+        playSound('wrong');
+        platPlayer.x = 24;
+        platPlayer.y = h - 100;
+        platPlayer.vy = 0;
+    }
+
+    // Desenho
+    ctx.clearRect(0, 0, w, h);
+
+    // Nuvens decorativas
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath();
+    ctx.arc(90, 50, 22, 0, Math.PI * 2);
+    ctx.arc(115, 50, 26, 0, Math.PI * 2);
+    ctx.arc(w * 0.6, 45, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Plataformas
+    platLevels.forEach((p) => {
+        ctx.fillStyle = p.goal ? '#f59e0b' : '#15803d';
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.fillStyle = p.goal ? '#fef08a' : '#4ade80';
+        ctx.fillRect(p.x, p.y, p.w, 6);
+
+        if (p.goal) {
+            ctx.font = '28px sans-serif';
+            ctx.fillText('🏆🪙', p.x + p.w / 2 - 24, p.y - 8);
+        }
+    });
+
+    // Personagem Dino
+    const dinoEmoji = { trex: '🦖', triceratops: '🦕', megalodon: '🦈' }[gameState.activeDino];
+    ctx.font = '32px sans-serif';
+    ctx.fillText(dinoEmoji, platPlayer.x, platPlayer.y + 28);
+
+    platAnimId = requestAnimationFrame(loopPlatformer);
+}
+
+/**
+ * ============================================================================
+ * MINIJOGO 4: BASQUETE NO CANTO INFERIOR DIREITO (LIMITADOR DE FORÇA NO MEIO)
+ * ============================================================================
+ */
+let bballScore = 0;
+let isShootingBball = false;
+
+function openBasketballModal() {
+    initAudio();
+    closeSubMenu();
+    const emojiMap = { trex: '🦖', triceratops: '🦕', megalodon: '🦈' };
+    document.getElementById('bball-dino-icon').textContent = emojiMap[gameState.activeDino];
+    resetBballPosition();
+    document.getElementById('modal-basketball').classList.remove('hidden');
+}
+
+function closeBasketballModal() {
+    document.getElementById('modal-basketball').classList.add('hidden');
+}
+
+function resetBballPosition() {
+    isShootingBball = false;
+    const ball = document.getElementById('bball-projectile');
+    const cursor = document.getElementById('bball-power-cursor');
+    ball.style.bottom = '2rem';
+    ball.style.left = '4rem';
+    ball.style.transform = 'scale(1)';
+    cursor.classList.add('power-cursor-moving');
+    cursor.style.animationPlayState = 'running';
+}
+
+function shootBasketball() {
+    if (isShootingBball) return;
+    initAudio();
+    isShootingBball = true;
+
+    const cursor = document.getElementById('bball-power-cursor');
+    const bar = cursor.parentElement;
+    cursor.style.animationPlayState = 'paused';
+
+    // Calcula posição percentual atual do marcador (0% a 100%)
+    const barRect = bar.getBoundingClientRect();
+    const curRect = cursor.getBoundingClientRect();
+    const centerPos = ((curRect.left + curRect.width / 2) - barRect.left) / barRect.width * 100;
+
+    // A zona verde está bem no meio (entre 40% e 60%)
+    const hitCenter = (centerPos >= 40 && centerPos <= 60);
+    const ball = document.getElementById('bball-projectile');
+
+    if (hitCenter) {
+        // ACERTOU O MEIO DO LIMITADOR -> CESTA PERFEITA!
+        playSound('win');
+        ball.style.bottom = '6.8rem';
+        ball.style.left = 'calc(100% - 6.2rem)';
+        ball.style.transform = 'scale(0.8)';
+
+        setTimeout(() => {
+            ball.style.bottom = '3.5rem';
+            bballScore++;
+            document.getElementById('bball-score').textContent = bballScore;
+            gameState.dinos[gameState.activeDino].fun = Math.min(100, gameState.dinos[gameState.activeDino].fun + 15);
+            updateStatsUI();
+            showToast("🏀 CHUÁ! Acertou bem no meio do limitador! Cesta perfeita!");
+        }, 450);
+    } else {
+        // Errou o meio -> bate no aro e cai fora
+        playSound('wrong');
+        ball.style.bottom = '7.5rem';
+        ball.style.left = centerPos < 40 ? '55%' : 'calc(100% - 3rem)';
+
+        setTimeout(() => {
+            ball.style.bottom = '1rem';
+            showToast("Quase! Pare o marcador bem na zona verde do meio!");
+        }, 450);
+    }
+
+    setTimeout(() => {
+        resetBballPosition();
+    }, 1500);
+}
+
+/**
+ * ============================================================================
+ * MINIJOGO 5: QUEBRA-CABEÇA NO CANTO SUPERIOR ESQUERDO (GRADE 3x3)
+ * ============================================================================
+ */
+const puzzlePiecesTarget = [
+    { id: 0, icon: '🌴', bg: 'bg-sky-300' },
+    { id: 1, icon: '☀️', bg: 'bg-sky-300' },
+    { id: 2, icon: '☁️', bg: 'bg-sky-300' },
+    { id: 3, icon: '🦕', bg: 'bg-emerald-300' },
+    { id: 4, icon: '🦖', bg: 'bg-emerald-400' },
+    { id: 5, icon: '🌋', bg: 'bg-emerald-300' },
+    { id: 6, icon: '🌿', bg: 'bg-amber-300' },
+    { id: 7, icon: '🥚', bg: 'bg-amber-400' },
+    { id: 8, icon: '🦈', bg: 'bg-cyan-300' }
+];
+let currentPuzzleOrder = [];
+let selectedPuzzleIndex = null;
+
+function openPuzzleModal() {
+    initAudio();
+    closeSubMenu();
+    if (currentPuzzleOrder.length === 0) {
+        initPuzzle();
+    } else {
+        renderPuzzleGrid();
+    }
+    document.getElementById('modal-puzzle').classList.remove('hidden');
+}
+
+function closePuzzleModal() {
+    document.getElementById('modal-puzzle').classList.add('hidden');
+}
+
+function initPuzzle() {
+    selectedPuzzleIndex = null;
+    currentPuzzleOrder = [...puzzlePiecesTarget];
+    // Embaralha garantindo que não comece já resolvido
+    for (let i = currentPuzzleOrder.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [currentPuzzleOrder[i], currentPuzzleOrder[j]] = [currentPuzzleOrder[j], currentPuzzleOrder[i]];
+    }
+    renderPuzzleGrid();
+}
+
+function renderPuzzleGrid() {
+    const grid = document.getElementById('puzzle-grid');
+    grid.innerHTML = currentPuzzleOrder.map((piece, idx) => {
+        const isSelected = (selectedPuzzleIndex === idx);
+        const isCorrectPos = (piece.id === idx);
+        return `
+            <button onclick="clickPuzzleTile(${idx})" 
+                class="${piece.bg} rounded-xl flex flex-col items-center justify-center text-3xl sm:text-4xl font-bold text-slate-900 border-4 transition-all
+                ${isSelected ? 'border-yellow-300 scale-95 ring-4 ring-white' : (isCorrectPos ? 'border-emerald-600' : 'border-slate-700')}">
+                <span>${piece.icon}</span>
+                <span class="text-[10px] font-bold bg-black/20 px-1.5 rounded text-slate-900">${piece.id + 1}</span>
+            </button>
+        `;
+    }).join('');
+}
+
+function clickPuzzleTile(idx) {
+    initAudio();
+    if (selectedPuzzleIndex === null) {
+        selectedPuzzleIndex = idx;
+        playSound('play');
+        renderPuzzleGrid();
+    } else if (selectedPuzzleIndex === idx) {
+        selectedPuzzleIndex = null;
+        renderPuzzleGrid();
+    } else {
+        // Troca as duas peças de posição
+        [currentPuzzleOrder[selectedPuzzleIndex], currentPuzzleOrder[idx]] =
+            [currentPuzzleOrder[idx], currentPuzzleOrder[selectedPuzzleIndex]];
+        selectedPuzzleIndex = null;
+        playSound('play');
+        renderPuzzleGrid();
+
+        // Verifica se todas as peças (1 a 9) estão nos lugares certos
+        const solved = currentPuzzleOrder.every((p, index) => p.id === index);
+        if (solved) {
+            playSound('win');
+            gameState.dinos[gameState.activeDino].fun = Math.min(100, gameState.dinos[gameState.activeDino].fun + 25);
+            updateStatsUI();
+            showToast("🧩 Parabéns! Você montou o Quebra-Cabeça completo! +25 Diversão!");
+        }
+    }
+}
+
+// Escovar os dentes com PASTA DE DENTE VERDE
+function brushTeeth() {
+    initAudio();
+    if (gameState.isBandMode) {
+        showToast("Saia do Show em Trio primeiro!");
+        return;
+    }
+    if (gameState.isSleeping) {
+        showToast("Acorde o dinossauro primeiro!");
+        return;
+    }
+
+    closeSubMenu();
+    gameState.isPlayingToy = false;
+    gameState.isBrushing = true;
+    renderCurrentPet();
+    playSound('brush');
+
+    const dino = gameState.dinos[gameState.activeDino];
+    dino.hygiene = Math.min(100, dino.hygiene + 25);
+    updateStatsUI();
+
+    triggerFloatingAnimation('🪥🟢');
+    showToast(`Escovando os dentes do ${dino.name} com pasta de dente VERDE! ✨`);
+
+    clearTimeout(gameState._brushTimer);
+    gameState._brushTimer = setTimeout(() => {
+        gameState.isBrushing = false;
+        renderCurrentPet();
+    }, 2800);
+}
+
+// Colocar para dormir / Acordar
+function toggleSleep() {
+    initAudio();
+    if (gameState.isBandMode) {
+        showToast("Saia do Show em Trio para dormir!");
+        return;
+    }
+
+    closeSubMenu();
+    gameState.isPlayingToy = false;
+    gameState.isBrushing = false;
+    gameState.isSleeping = !gameState.isSleeping;
+
+    const nightOverlay = document.getElementById('night-overlay');
+    const zzz = document.getElementById('sleep-zzz');
+    const sleepIcon = document.getElementById('sleep-btn-icon');
+    const sleepText = document.getElementById('sleep-btn-text');
+
+    if (gameState.isSleeping) {
+        nightOverlay.classList.remove('opacity-0');
+        nightOverlay.classList.add('opacity-100');
+        zzz.classList.remove('hidden');
+        hideSpeechBubble();
+        sleepIcon.textContent = '💡';
+        sleepText.textContent = 'Acordar';
+        showToast("Luz apagada! Bons sonhos... 💤");
+    } else {
+        nightOverlay.classList.remove('opacity-100');
+        nightOverlay.classList.add('opacity-0');
+        zzz.classList.add('hidden');
+        sleepIcon.textContent = '🌙';
+        sleepText.textContent = 'Dormir';
+        showToast("Bom dia! Hora de brincar!");
+        
+        if (gameState.isNightTime) {
+            showSpeechBubble("ai ai, como estou com sono, vamos dormir ? ");
+        }
+    }
+
+    renderCurrentPet();
+}
+
+function triggerFloatingAnimation(emoji) {
+    const el = document.getElementById('floating-action-item');
+    el.textContent = emoji;
+    el.style.top = '42%';
+    el.style.left = '50%';
+    el.style.transform = 'translate(-50%, -50%) scale(1.2)';
+    el.classList.remove('hidden');
+
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => {
+        el.classList.add('hidden');
+    }, 1100);
+}
+
+/**
+ * ============================================================================
+ * MODO SHOW MUSICAL EM TRIO (TRICERATOPS NA GUITARRA, T-REX BATERIA, MEGALODON VOCAL)
+ * ============================================================================
+ */
+function toggleBandMode() {
+    initAudio();
+    if (gameState.isSleeping) {
+        toggleSleep(); // Acorda antes de ir para o show
+    }
+    closeSubMenu();
+    gameState.isPlayingToy = false;
+    gameState.isBrushing = false;
+    gameState.isBandMode = !gameState.isBandMode;
+
+    const livingRoom = document.getElementById('living-room');
+    const bandStage = document.getElementById('band-stage');
+    const bandBtnText = document.getElementById('band-btn-text');
+
+    if (gameState.isBandMode) {
+        livingRoom.classList.add('hidden');
+        bandStage.classList.remove('hidden');
+        bandBtnText.textContent = 'Voltar Sala';
+
+        // Renderiza os 3 dinossauros com suas roupas personalizadas e instrumentos!
+        document.getElementById('band-svg-triceratops').innerHTML = 
+            renderTriceratopsSVG(gameState.dinos.triceratops.outfit, false, false, true);
+        document.getElementById('band-svg-trex').innerHTML = 
+            renderTRexSVG(gameState.dinos.trex.outfit, false, false, true);
+        document.getElementById('band-svg-megalodon').innerHTML = 
+            renderMegalodonSVG(gameState.dinos.megalodon.outfit, false, false, true);
+
+        showToast("Show em Trio! Clique nos 3 dinossauros para tocar! 🎶");
+    } else {
+        bandStage.classList.add('hidden');
+        livingRoom.classList.remove('hidden');
+        bandBtnText.textContent = 'Show Trio';
+        renderCurrentPet();
+    }
+}
+
+// Clique em um integrante da banda para cantar/tocar e dançar
+function playBandMember(member, event) {
+    initAudio();
+    const container = document.getElementById(`band-svg-${member}`);
+    
+    // Animação de dança e ritmo
+    container.classList.remove('anim-dance');
+    void container.offsetWidth; // Reinicia animação
+    container.classList.add('anim-dance');
+
+    clearTimeout(container._danceTimer);
+    container._danceTimer = setTimeout(() => {
+        container.classList.remove('anim-dance');
+    }, 1200);
+
+    // Toca o instrumento específico de cada um e aumenta a diversão de todos
+    if (member === 'triceratops') {
+        playSound('guitar');
+    } else if (member === 'trex') {
+        playSound('drums');
+    } else if (member === 'megalodon') {
+        playSound('sing');
+    }
+
+    // Aumenta diversão do trio
+    Object.keys(gameState.dinos).forEach(k => {
+        gameState.dinos[k].fun = Math.min(100, gameState.dinos[k].fun + 3);
+    });
+    updateStatsUI();
+
+    // Cria notas musicais flutuantes onde o jogador clicou
+    spawnMusicNote(event);
+}
+
+function spawnMusicNote(event) {
+    const stage = document.getElementById('band-stage');
+    const rect = stage.getBoundingClientRect();
+    const notes = ['🎵', '🎶', '🎸', '🥁', '🎤', '✨'];
+    const noteEl = document.createElement('div');
+    noteEl.className = 'music-note';
+    noteEl.textContent = notes[Math.floor(Math.random() * notes.length)];
+
+    const x = (event && event.clientX ? event.clientX - rect.left : rect.width / 2);
+    const y = (event && event.clientY ? event.clientY - rect.top : rect.height / 2);
+
+    noteEl.style.left = `${x}px`;
+    noteEl.style.top = `${y - 20}px`;
+    stage.appendChild(noteEl);
+
+    setTimeout(() => noteEl.remove(), 1000);
+}
+
+/**
+ * ============================================================================
+ * RELÓGIO CONTÍNUO, CICLO DIA/NOITE NA JANELA E BALÃO DE SONO
+ * ============================================================================
+ */
+function updateClockAndDayNight() {
+    // Avança 8 minutos do jogo a cada segundo real
+    gameState.gameMinutes = (gameState.gameMinutes + 8) % (24 * 60);
+
+    const hours = Math.floor(gameState.gameMinutes / 60);
+    const mins = gameState.gameMinutes % 60;
+    const formattedTime = `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+
+    document.getElementById('game-clock').textContent = formattedTime;
+
+    const windowSky = document.getElementById('window-sky');
+    const windowSun = document.getElementById('window-sun');
+    const windowMoon = document.getElementById('window-moon');
+    const windowStars = document.getElementById('window-stars');
+    const windowClouds = document.getElementById('window-clouds');
+    const clockIcon = document.getElementById('clock-icon');
+    const clockPeriod = document.getElementById('clock-period');
+
+    // Considera NOITE entre 19:00 e 05:59
+    const isNight = (hours >= 19 || hours < 6);
+    // Entardecer entre 17:30 e 18:59
+    const isSunset = (hours === 17 && mins >= 30) || hours === 18;
+
+    if (isNight) {
+        windowSky.className = 'w-full h-full relative transition-colors duration-1000 bg-indigo-950';
+        windowSun.style.opacity = '0';
+        windowClouds.style.opacity = '0.15';
+        windowMoon.style.opacity = '1';
+        windowStars.style.opacity = '1';
+        clockIcon.textContent = '🌙';
+        clockPeriod.textContent = 'Noite';
+        clockPeriod.className = 'text-[10px] font-bold uppercase tracking-widest text-indigo-600';
+
+        // Quando chega a noite, exibe o balão de fala obrigatório no dinossauro ativo!
+        if (!gameState.isNightTime) {
+            gameState.isNightTime = true;
+            if (!gameState.isSleeping && !gameState.isBandMode) {
+                showSpeechBubble("ai ai, como estou com sono, vamos dormir ? ");
+            }
+        }
+    } else if (isSunset) {
+        windowSky.className = 'w-full h-full relative transition-colors duration-1000 bg-gradient-to-b from-orange-400 to-rose-500';
+        windowSun.style.opacity = '0.9';
+        windowClouds.style.opacity = '0.7';
+        windowMoon.style.opacity = '0';
+        windowStars.style.opacity = '0';
+        clockIcon.textContent = '🌇';
+        clockPeriod.textContent = 'Tarde';
+        clockPeriod.className = 'text-[10px] font-bold uppercase tracking-widest text-orange-600';
+        gameState.isNightTime = false;
+    } else {
+        windowSky.className = 'w-full h-full relative transition-colors duration-1000 bg-sky-400';
+        windowSun.style.opacity = '1';
+        windowClouds.style.opacity = '1';
+        windowMoon.style.opacity = '0';
+        windowStars.style.opacity = '0';
+        clockIcon.textContent = '☀️';
+        clockPeriod.textContent = 'Dia';
+        clockPeriod.className = 'text-[10px] font-bold uppercase tracking-widest text-amber-600';
+
+        // Ao amanhecer, esconde o balão de sono automaticamente
+        if (gameState.isNightTime) {
+            gameState.isNightTime = false;
+            hideSpeechBubble();
+        }
+    }
+}
+
+// Loop de necessidades dos dinossauros (a cada 2.5 segundos)
+function updateNeedsLoop() {
+    Object.keys(gameState.dinos).forEach(key => {
+        const d = gameState.dinos[key];
+        if (key === gameState.activeDino && gameState.isSleeping) {
+            // Recupera energia dormindo
+            d.energy = Math.min(100, d.energy + 6);
+            d.hunger = Math.max(0, d.hunger - 0.5);
+        } else {
+            // Gasta necessidades lentamente
+            d.hunger = Math.max(0, d.hunger - 1.2);
+            d.fun = Math.max(0, d.fun - 1.0);
+            d.hygiene = Math.max(0, d.hygiene - 0.7);
+            d.energy = Math.max(0, d.energy - 0.9);
+        }
+    });
+    updateStatsUI();
+}
+
+/**
+ * ============================================================================
+ * INICIALIZAÇÃO DO JOGO
+ * ============================================================================
+ */
+window.onload = function () {
+    renderCurrentPet();
+    updateClockAndDayNight();
+
+    // Atualiza o relógio e o céu da janela a cada 1 segundo
+    setInterval(updateClockAndDayNight, 1000);
+
+    // Atualiza as barras de necessidades periodicamente
+    setInterval(updateNeedsLoop, 2500);
+};
+</script>
+</body>
+</html>
